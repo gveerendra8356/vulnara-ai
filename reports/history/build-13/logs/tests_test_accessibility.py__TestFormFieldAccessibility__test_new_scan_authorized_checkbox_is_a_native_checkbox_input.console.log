@@ -1,0 +1,2 @@
+2026-12-10 04:25:32,984 INFO Session started for tests/test_accessibility.py::TestFormFieldAccessibility::test_new_scan_authorized_checkbox_is_a_native_checkbox_input against http://127.0.0.1:4173/vulnara-ai/
+2026-12-10 04:25:34,265 INFO Session ending

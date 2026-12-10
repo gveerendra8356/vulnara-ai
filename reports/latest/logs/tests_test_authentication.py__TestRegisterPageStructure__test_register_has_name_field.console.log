@@ -1,0 +1,2 @@
+2026-12-10 04:25:54,868 INFO Session started for tests/test_authentication.py::TestRegisterPageStructure::test_register_has_name_field against http://127.0.0.1:4173/vulnara-ai/
+2026-12-10 04:25:55,143 INFO Session ending

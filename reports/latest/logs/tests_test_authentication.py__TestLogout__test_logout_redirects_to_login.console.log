@@ -1,0 +1,6 @@
+2026-12-10 04:26:56,020 INFO Session started for tests/test_authentication.py::TestLogout::test_logout_redirects_to_login against http://127.0.0.1:4173/vulnara-ai/
+2026-12-10 04:27:17,627 INFO Session ending
+2026-12-10 04:27:21,018 INFO Session started for tests/test_authentication.py::TestLogout::test_logout_redirects_to_login against http://127.0.0.1:4173/vulnara-ai/
+2026-12-10 04:27:42,757 INFO Session ending
+2026-12-10 04:27:46,157 INFO Session started for tests/test_authentication.py::TestLogout::test_logout_redirects_to_login against http://127.0.0.1:4173/vulnara-ai/
+2026-12-10 04:28:07,489 INFO Session ending

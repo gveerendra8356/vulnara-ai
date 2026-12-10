@@ -1,0 +1,2 @@
+2026-12-10 04:26:18,960 INFO Session started for tests/test_authentication.py::TestEmailFormatHandling::test_valid_looking_emails_pass_native_validation[u@e.io] against http://127.0.0.1:4173/vulnara-ai/
+2026-12-10 04:26:19,547 INFO Session ending

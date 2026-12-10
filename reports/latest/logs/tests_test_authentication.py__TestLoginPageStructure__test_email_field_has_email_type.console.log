@@ -1,0 +1,2 @@
+2026-12-10 04:25:49,004 INFO Session started for tests/test_authentication.py::TestLoginPageStructure::test_email_field_has_email_type against http://127.0.0.1:4173/vulnara-ai/
+2026-12-10 04:25:49,380 INFO Session ending

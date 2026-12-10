@@ -1,0 +1,2 @@
+2026-12-10 04:24:30,043 INFO Session started for tests/test_accessibility.py::TestKeyboardNavigation::test_login_form_can_be_submitted_via_keyboard_only against http://127.0.0.1:4173/vulnara-ai/
+2026-12-10 04:24:31,368 INFO Session ending

@@ -1,0 +1,2 @@
+2026-12-10 04:25:41,779 INFO Session started for tests/test_authentication.py::TestSuccessfulLogin::test_login_with_seeded_account_redirects_to_dashboard[admin] against http://127.0.0.1:4173/vulnara-ai/
+2026-12-10 04:25:43,033 INFO Session ending

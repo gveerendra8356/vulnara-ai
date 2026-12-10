@@ -1,0 +1,2 @@
+2026-12-10 04:24:29,206 INFO Session started for tests/test_accessibility.py::TestFormFieldAccessibility::test_submit_buttons_use_native_button_elements against http://127.0.0.1:4173/vulnara-ai/
+2026-12-10 04:24:29,564 INFO Session ending

@@ -1,0 +1,2 @@
+2026-12-10 04:24:42,237 INFO Session started for tests/test_accessibility.py::TestColorAndTextContrastProxy::test_status_pills_carry_text_not_just_color against http://127.0.0.1:4173/vulnara-ai/
+2026-12-10 04:24:43,900 INFO Session ending

@@ -1,0 +1,2 @@
+2026-12-10 04:24:57,849 INFO Session started for tests/test_accessibility.py::TestHeadingStructure::test_authenticated_page_has_at_least_one_heading_element[dashboard] against http://127.0.0.1:4173/vulnara-ai/
+2026-12-10 04:24:59,342 INFO Session ending
