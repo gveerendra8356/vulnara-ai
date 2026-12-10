@@ -39,15 +39,17 @@ A dedicated **Network Activity** view (web and mobile) gives a single, organizat
 - **Scoping:** admins see the whole organization; analysts see only their own department's activity.
 
 ### 6. Multi-Department Access Control (RBAC)
-Vulnara is built for organizations, using **departments** as the unit of scoping and two roles.
+Vulnara is built for organizations, using **departments** as the unit of scoping. It has **exactly two roles — `admin` and `analyst` — and no others.** This is enforced end to end: the backend, the React web app, and the Flutter mobile app all recognise only these two roles.
 
 **Roles**
-- **System Administrator:** sees every scan and all network activity across **every** department; manages users, departments, and system configuration; and can approve/reject/execute any remediation.
-- **Security Analyst:** scoped to a **single department** — sees only that department's scans, assets, and activity. Runs scans, triages findings, reviews threat logs, approves/rejects AI fix scripts, and marks remediations **Executed**.
+- **`admin` — System Administrator:** sees every scan and all network activity across **every** department; manages users, departments, and system configuration; and can approve/reject/execute any remediation.
+- **`analyst` — Security Analyst:** scoped to a **single department** — sees only that department's scans, assets, and activity. Runs scans, triages findings, reviews threat logs, approves/rejects AI fix scripts, and marks remediations **Executed**.
 
 **Departments** — Admins create departments (e.g. Finance, IT, HR) from a dedicated **Departments** screen and assign each analyst to one. New scans are automatically tagged to the creator's department, so analysts only ever see their own department's data while admins retain full visibility.
 
-> Self-registration creates **Analyst** accounts only; **Admin** accounts are provisioned by an existing admin.
+**How accounts are created**
+- **Self-registration (web & mobile) creates `analyst` accounts only.** The sign-up form's Role dropdown lists both roles, but **`admin` is shown disabled** (labelled *"by invite"*) and the backend rejects any self-registration that isn't `analyst`.
+- **`admin` accounts are provisioned by an existing admin** — either the seeded bootstrap admin (`admin@vulnara.com`) or, for further admins, an admin calling `POST /auth/users` (available in the API docs at `/docs`).
 
 ### 7. Account Recovery (Forgot / Reset Password)
 A self-service password-reset flow on both web and mobile:
@@ -212,9 +214,27 @@ flutter run
 
 ---
 
-## 📚 Further Reading & Testing Workflows
+## 🧪 Testing & CI/CD
 
-For step-by-step guides on how to test specific workflows (like the closed-loop remediation process or live WebSocket updates), please refer to our detailed documentation:
+Four automated test suites run on every push via a single workflow,
+[`.github/workflows/all-tests.yml`](./.github/workflows/all-tests.yml), which
+uploads **every Excel report** as a downloadable artifact (plus a combined
+`vulnara-all-excel-reports` bundle):
+
+| Suite | Tech | Cases | What it covers |
+|---|---|---:|---|
+| **Selenium** (web E2E) | Selenium WebDriver + Mocha (JS) — [`selenium-tests/`](./selenium-tests) | **337** | Real headless-browser subset + data-driven catalog of the web frontend's auth, role, route-guard, RBAC, input-sanitisation and session rules. |
+| **Appium** (mobile E2E) | Appium + WebdriverIO + Mocha (JS) — [`appium-tests/`](./appium-tests) | **343** | Live-device subset (with an emulator) + catalog of login, bottom-nav, RBAC, scan-status, remediation state-machine, department-scoped alerts and accessibility. |
+| **Load** | Locust (Python) — [`load-tests/`](./load-tests) | **354** | 100 concurrent virtual users for 60s; reports RPS and avg/min/max/p95 latency against a live backend. |
+| **Security** | SAST + deps + DAST — [`security/`](./security), [`dast/`](./dast) | **592** | Semgrep, Gitleaks, Trivy, pip-audit, npm audit → `findings.xlsx` + endpoint inventory; DAST catalog. Fails only on **Critical**. |
+
+Run any suite locally:
+```bash
+cd selenium-tests && npm install && npm test   # web E2E  → reports/selenium-report.xlsx
+cd appium-tests   && npm install && npm test   # mobile   → reports/appium-report.xlsx
+```
+
+For step-by-step feature-testing guides (closed-loop remediation, live WebSocket updates, etc.):
 - [Web Application Testing Guide](./docs/web_app_guide.md)
 - [Mobile Application Testing Guide](./docs/mobile_app_guide.md)
 - [Deployment Guide (Render + Neon + GitHub Pages)](./docs/deployment_guide.md)
@@ -226,13 +246,31 @@ For step-by-step guides on how to test specific workflows (like the closed-loop 
 
 Vulnara is deployed using a fully free stack:
 
-| Component | Service | URL |
+| Component | Service | Live URL |
 |---|---|---|
-| **Backend API** | [Render](https://render.com) (Blueprint via `render.yaml`) | `https://<app>.onrender.com` |
-| **Database** | [Neon](https://neon.tech) serverless Postgres | — |
-| **Frontend** | [GitHub Pages](https://pages.github.com) (via GitHub Actions) | `https://<username>.github.io/vulnara-ai/` |
-| **Keep-alive** | [cron-job.org](https://cron-job.org) pings `/health` every 5 min | — |
+| **Web app (frontend)** | [GitHub Pages](https://pages.github.com) (via GitHub Actions) | https://gveerendra8356.github.io/vulnara-ai/ |
+| **Backend API** | [Render](https://render.com) (Blueprint via `render.yaml`) | https://vulnara-backend.onrender.com |
+| **API docs (Swagger)** | FastAPI `/docs` on the backend | https://vulnara-backend.onrender.com/docs |
+| **Database** | [Neon](https://neon.tech) serverless **PostgreSQL** (local dev falls back to SQLite) | [Neon Console](https://console.neon.tech) |
+| **Keep-alive** | `.github/workflows/keep-alive.yml` pings `/health` | — |
 
-Frontend deploys automatically on every push to `main` via `.github/workflows/deploy-frontend.yml`.
+The whole app deploys via [`.github/workflows/deploy-frontend.yml`](./.github/workflows/deploy-frontend.yml) ("Deploy App"), which runs on every push to `main` (and manually):
+- Builds and deploys the **frontend** to GitHub Pages.
+- Triggers the **backend** deploy on Render and verifies `/health`.
+- Prints both **live URLs in the workflow run** (as clickable Environment chips and a *Deployment URLs* summary panel).
+
+> ⚠️ Render's free tier sleeps after inactivity, so the first request after idle can cold-start for ~30–60s.
 
 See [docs/deployment_guide.md](./docs/deployment_guide.md) for full setup instructions.
+
+---
+
+## 📝 Recent Updates
+
+Most recent changes to the project:
+
+- **Roles locked to two — `admin` and `analyst`.** The earlier third role was fully removed everywhere (backend, web, mobile); stale references and old CI artifacts were cleaned out. The sign-up Role dropdown now lists both roles with **Admin shown disabled** (*"by invite"*).
+- **Web & mobile E2E rewritten in JavaScript.** The Python Selenium/Appium suites were replaced with JS suites — [`selenium-tests/`](./selenium-tests) (Selenium WebDriver + Mocha, **337** cases) and [`appium-tests/`](./appium-tests) (Appium + WebdriverIO, **343** cases) — each producing an Excel report (Summary + Details).
+- **One unified test workflow.** [`all-tests.yml`](./.github/workflows/all-tests.yml) runs all four suites (Selenium · Appium · Load · Security) and uploads **every Excel report** as artifacts, including a combined `vulnara-all-excel-reports` bundle. All suites are green.
+- **Whole-app deploy with visible URLs.** The deploy workflow now deploys **frontend + backend** and surfaces the live URLs directly in the Actions run.
+- **Test-case catalogs:** Selenium 337 · Appium 343 · Load 354 · Security/DAST 592 — each a per-suite Excel catalog.
