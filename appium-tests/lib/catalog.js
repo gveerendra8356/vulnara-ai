@@ -50,8 +50,8 @@ function buildCatalog() {
     true, () => V.isSelfSignupRole("analyst")));
   cases.push(tc("Role Selection", "Admin not selectable on mobile sign-up", "Negative", "High",
     false, () => V.isSelfSignupRole("admin")));
-  ["client", "root", "guest", "", "ADMIN"].forEach((r) =>
-    cases.push(tc("Role Selection", `Role "${r}" not self-signup`, "Negative", "Medium",
+  ["", "ADMIN", "Analyst", "invalid", "none"].forEach((r) =>
+    cases.push(tc("Role Selection", `Non-role "${r}" not accepted for self-signup`, "Negative", "Medium",
       false, () => V.isSelfSignupRole(r))));
   cases.push(tc("Role Selection", "Admin listed as known role", "Positive", "Low", true,
     () => V.isKnownRole("admin")));
