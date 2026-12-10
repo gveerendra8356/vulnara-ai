@@ -119,6 +119,7 @@ export function RegisterPage() {
                 onChange={update("role")}
               >
                 <option value="analyst">Analyst — run scans &amp; review remediation</option>
+                <option value="admin" disabled>Admin — manage users, config &amp; all scans (by invite)</option>
               </select>
               <div className="text-[11px] text-on-surface-variant/70 mt-1">
                 Admin accounts are created by an existing admin, not via self-signup.
