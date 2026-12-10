@@ -139,26 +139,14 @@ The native mobile application ensuring security teams are always connected.
 
 ## 🔑 Test Credentials
 
-The database comes pre-seeded with test accounts. Every account has **one of the two roles — `admin` or `analyst`** (there are no other roles). The *Department* column below is a **data-scoping feature, not a role** — it only controls which data an analyst can see.
+Vulnara has **exactly two roles — `admin` and `analyst`.** Use these two seeded accounts to log in:
 
-**`admin` role**
+| Role | Email | Password | Access |
+|------|-------|----------|--------|
+| `admin` | `admin@vulnara.com` | `Admin123!` | Full access across all departments; manages users, departments & configuration; approves/executes any remediation. |
+| `analyst` | `analyst@vulnara.com` | `Analyst123!` | Runs scans, triages findings, reviews threat logs, and approves/rejects/executes remediations for its own scope. |
 
-| Email | Password | Role | Scope |
-|-------|----------|------|-------|
-| `admin@vulnara.com` | `Admin123!` | `admin` | Full access across **all departments**; manages users, departments & configuration. |
-
-**`analyst` role** (all use password `Analyst123!` — same role, different departments)
-
-| Email | Password | Role | Department (scoping only) |
-|-------|----------|------|--------------------------|
-| `analyst@vulnara.com` | `Analyst123!` | `analyst` | *(unassigned — primary analyst login)* |
-| `it.analyst@vulnara.com` | `Analyst123!` | `analyst` | IT Security |
-| `finance.analyst@vulnara.com` | `Analyst123!` | `analyst` | Finance |
-| `hr.analyst@vulnara.com` | `Analyst123!` | `analyst` | Human Resources |
-| `eng.analyst@vulnara.com` | `Analyst123!` | `analyst` | Engineering |
-| `ops.analyst@vulnara.com` | `Analyst123!` | `analyst` | Operations |
-
-> **Only two roles exist: `admin` and `analyst`.** The analyst accounts differ only by **department** (to demo department scoping) — they are all the same `analyst` role. Log in as different department analysts to see the scoping in action; create more departments or reassign analysts from the admin **Departments** screen.
+> These are the only two roles in Vulnara. Self-registration always creates an `analyst`; `admin` accounts are provisioned by an existing admin.
 
 ---
 
