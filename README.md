@@ -139,26 +139,26 @@ The native mobile application ensuring security teams are always connected.
 
 ## 🔑 Test Credentials
 
-The database comes pre-seeded with test accounts so you can immediately explore the different RBAC workflows. 
+The database comes pre-seeded with test accounts. Every account has **one of the two roles — `admin` or `analyst`** (there are no other roles). The *Department* column below is a **data-scoping feature, not a role** — it only controls which data an analyst can see.
 
-**Administrator**
+**`admin` role**
 
-| Email | Password | Scope |
-|-------|----------|-------|
-| `admin@vulnara.com` | `Admin123!` | Full access across **all departments**; manages users, departments & configuration. |
+| Email | Password | Role | Scope |
+|-------|----------|------|-------|
+| `admin@vulnara.com` | `Admin123!` | `admin` | Full access across **all departments**; manages users, departments & configuration. |
 
-**Department Analysts** — each sees only their own department's scans and network activity (all use password `Analyst123!`):
+**`analyst` role** (all use password `Analyst123!` — same role, different departments)
 
-| Email | Password | Department |
-|-------|----------|------------|
-| `it.analyst@vulnara.com` | `Analyst123!` | IT Security |
-| `finance.analyst@vulnara.com` | `Analyst123!` | Finance |
-| `hr.analyst@vulnara.com` | `Analyst123!` | Human Resources |
-| `eng.analyst@vulnara.com` | `Analyst123!` | Engineering |
-| `ops.analyst@vulnara.com` | `Analyst123!` | Operations |
-| `analyst@vulnara.com` | `Analyst123!` | *(unassigned — sees only its own scans)* |
+| Email | Password | Role | Department (scoping only) |
+|-------|----------|------|--------------------------|
+| `analyst@vulnara.com` | `Analyst123!` | `analyst` | *(unassigned — primary analyst login)* |
+| `it.analyst@vulnara.com` | `Analyst123!` | `analyst` | IT Security |
+| `finance.analyst@vulnara.com` | `Analyst123!` | `analyst` | Finance |
+| `hr.analyst@vulnara.com` | `Analyst123!` | `analyst` | Human Resources |
+| `eng.analyst@vulnara.com` | `Analyst123!` | `analyst` | Engineering |
+| `ops.analyst@vulnara.com` | `Analyst123!` | `analyst` | Operations |
 
-> Log in as **different department analysts** to see the scoping in action: each only sees their department's data, while the admin sees every department. Create more departments or reassign analysts from the admin **Departments** screen.
+> **Only two roles exist: `admin` and `analyst`.** The analyst accounts differ only by **department** (to demo department scoping) — they are all the same `analyst` role. Log in as different department analysts to see the scoping in action; create more departments or reassign analysts from the admin **Departments** screen.
 
 ---
 
