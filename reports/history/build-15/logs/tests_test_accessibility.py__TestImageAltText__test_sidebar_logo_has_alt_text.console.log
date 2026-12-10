@@ -1,0 +1,2 @@
+2026-12-10 04:45:53,134 INFO Session started for tests/test_accessibility.py::TestImageAltText::test_sidebar_logo_has_alt_text against http://127.0.0.1:4173/vulnara-ai/
+2026-12-10 04:45:54,698 INFO Session ending

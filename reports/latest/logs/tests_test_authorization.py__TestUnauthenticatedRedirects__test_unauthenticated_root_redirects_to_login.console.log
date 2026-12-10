@@ -1,2 +1,2 @@
-2026-12-10 04:27:45,158 INFO Session started for tests/test_authorization.py::TestUnauthenticatedRedirects::test_unauthenticated_root_redirects_to_login against http://127.0.0.1:4173/vulnara-ai/
-2026-12-10 04:27:45,845 INFO Session ending
+2026-12-10 04:48:25,929 INFO Session started for tests/test_authorization.py::TestUnauthenticatedRedirects::test_unauthenticated_root_redirects_to_login against http://127.0.0.1:4173/vulnara-ai/
+2026-12-10 04:48:26,804 INFO Session ending

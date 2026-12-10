@@ -1,2 +1,2 @@
-2026-12-10 04:25:51,345 INFO Session started for tests/test_authentication.py::TestLoginPageStructure::test_login_page_has_logo against http://127.0.0.1:4173/vulnara-ai/
-2026-12-10 04:25:51,656 INFO Session ending
+2026-12-10 04:47:01,228 INFO Session started for tests/test_authentication.py::TestLoginPageStructure::test_login_page_has_logo against http://127.0.0.1:4173/vulnara-ai/
+2026-12-10 04:47:01,600 INFO Session ending

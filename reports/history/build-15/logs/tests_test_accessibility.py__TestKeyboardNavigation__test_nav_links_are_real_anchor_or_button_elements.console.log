@@ -1,0 +1,2 @@
+2026-12-10 04:45:55,191 INFO Session started for tests/test_accessibility.py::TestKeyboardNavigation::test_nav_links_are_real_anchor_or_button_elements against http://127.0.0.1:4173/vulnara-ai/
+2026-12-10 04:46:01,350 INFO Session ending

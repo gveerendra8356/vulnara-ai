@@ -1,0 +1,6 @@
+2026-12-10 04:47:10,624 INFO Session started for tests/test_authentication.py::TestRegisterPageStructure::test_register_role_select_has_two_options against http://127.0.0.1:4173/vulnara-ai/
+2026-12-10 04:47:11,547 INFO Session ending
+2026-12-10 04:47:15,153 INFO Session started for tests/test_authentication.py::TestRegisterPageStructure::test_register_role_select_has_two_options against http://127.0.0.1:4173/vulnara-ai/
+2026-12-10 04:47:15,944 INFO Session ending
+2026-12-10 04:47:19,470 INFO Session started for tests/test_authentication.py::TestRegisterPageStructure::test_register_role_select_has_two_options against http://127.0.0.1:4173/vulnara-ai/
+2026-12-10 04:47:20,221 INFO Session ending

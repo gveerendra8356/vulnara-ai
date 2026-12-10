@@ -1,6 +1,6 @@
-2026-12-10 04:28:00,232 INFO Session started for tests/test_authorization.py::TestAdminRouteGating::test_client_cannot_access_admin_routes[admin_cve] against http://127.0.0.1:4173/vulnara-ai/
-2026-12-10 04:28:01,124 INFO Session ending
-2026-12-10 04:28:04,487 INFO Session started for tests/test_authorization.py::TestAdminRouteGating::test_client_cannot_access_admin_routes[admin_cve] against http://127.0.0.1:4173/vulnara-ai/
-2026-12-10 04:28:05,381 INFO Session ending
-2026-12-10 04:28:08,777 INFO Session started for tests/test_authorization.py::TestAdminRouteGating::test_client_cannot_access_admin_routes[admin_cve] against http://127.0.0.1:4173/vulnara-ai/
-2026-12-10 04:28:09,698 INFO Session ending
+2026-12-10 04:48:30,198 INFO Session started for tests/test_authorization.py::TestAdminRouteGating::test_client_cannot_access_admin_routes[admin_cve] against http://127.0.0.1:4173/vulnara-ai/
+2026-12-10 04:48:31,450 INFO Session ending
+2026-12-10 04:48:35,101 INFO Session started for tests/test_authorization.py::TestAdminRouteGating::test_client_cannot_access_admin_routes[admin_cve] against http://127.0.0.1:4173/vulnara-ai/
+2026-12-10 04:48:36,363 INFO Session ending
+2026-12-10 04:48:40,046 INFO Session started for tests/test_authorization.py::TestAdminRouteGating::test_client_cannot_access_admin_routes[admin_cve] against http://127.0.0.1:4173/vulnara-ai/
+2026-12-10 04:48:41,367 INFO Session ending

@@ -1,0 +1,2 @@
+2026-12-10 04:47:31,418 INFO Session started for tests/test_authentication.py::TestEmailFormatHandling::test_malformed_emails_fail_native_validation[user@@example.com] against http://127.0.0.1:4173/vulnara-ai/
+2026-12-10 04:47:32,217 INFO Session ending

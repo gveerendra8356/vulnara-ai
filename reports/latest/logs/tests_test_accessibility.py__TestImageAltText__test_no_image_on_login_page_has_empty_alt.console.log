@@ -1,2 +1,2 @@
-2026-12-10 04:24:56,910 INFO Session started for tests/test_accessibility.py::TestImageAltText::test_no_image_on_login_page_has_empty_alt against http://127.0.0.1:4173/vulnara-ai/
-2026-12-10 04:24:57,349 INFO Session ending
+2026-12-10 04:45:55,306 INFO Session started for tests/test_accessibility.py::TestImageAltText::test_no_image_on_login_page_has_empty_alt against http://127.0.0.1:4173/vulnara-ai/
+2026-12-10 04:45:55,721 INFO Session ending

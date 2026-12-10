@@ -1,6 +1,2 @@
-2026-12-10 04:28:07,809 INFO Session started for tests/test_authentication.py::TestLogout::test_logout_then_protected_route_redirects_to_login_again against http://127.0.0.1:4173/vulnara-ai/
-2026-12-10 04:28:28,774 INFO Session ending
-2026-12-10 04:28:32,155 INFO Session started for tests/test_authentication.py::TestLogout::test_logout_then_protected_route_redirects_to_login_again against http://127.0.0.1:4173/vulnara-ai/
-2026-12-10 04:29:14,021 INFO Session ending
-2026-12-10 04:29:17,363 INFO Session started for tests/test_authentication.py::TestLogout::test_logout_then_protected_route_redirects_to_login_again against http://127.0.0.1:4173/vulnara-ai/
-2026-12-10 04:29:38,235 INFO Session ending
+2026-12-10 04:48:13,823 INFO Session started for tests/test_authentication.py::TestLogout::test_logout_then_protected_route_redirects_to_login_again against http://127.0.0.1:4173/vulnara-ai/
+2026-12-10 04:48:15,795 INFO Session ending

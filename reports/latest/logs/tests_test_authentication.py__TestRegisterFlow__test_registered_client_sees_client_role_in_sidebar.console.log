@@ -1,6 +1,6 @@
-2026-12-10 04:26:35,354 INFO Session started for tests/test_authentication.py::TestRegisterFlow::test_registered_client_sees_client_role_in_sidebar against http://127.0.0.1:4173/vulnara-ai/
-2026-12-10 04:26:36,237 INFO Session ending
-2026-12-10 04:26:39,588 INFO Session started for tests/test_authentication.py::TestRegisterFlow::test_registered_client_sees_client_role_in_sidebar against http://127.0.0.1:4173/vulnara-ai/
-2026-12-10 04:26:40,757 INFO Session ending
-2026-12-10 04:26:44,155 INFO Session started for tests/test_authentication.py::TestRegisterFlow::test_registered_client_sees_client_role_in_sidebar against http://127.0.0.1:4173/vulnara-ai/
-2026-12-10 04:26:45,016 INFO Session ending
+2026-12-10 04:48:00,097 INFO Session started for tests/test_authentication.py::TestRegisterFlow::test_registered_client_sees_client_role_in_sidebar against http://127.0.0.1:4173/vulnara-ai/
+2026-12-10 04:48:01,335 INFO Session ending
+2026-12-10 04:48:04,836 INFO Session started for tests/test_authentication.py::TestRegisterFlow::test_registered_client_sees_client_role_in_sidebar against http://127.0.0.1:4173/vulnara-ai/
+2026-12-10 04:48:06,115 INFO Session ending
+2026-12-10 04:48:09,514 INFO Session started for tests/test_authentication.py::TestRegisterFlow::test_registered_client_sees_client_role_in_sidebar against http://127.0.0.1:4173/vulnara-ai/
+2026-12-10 04:48:10,491 INFO Session ending

@@ -1,6 +1,2 @@
-2026-12-10 04:27:24,880 INFO Session started for tests/test_authentication.py::TestEmailFormatHandling::test_malformed_emails_fail_native_validation[missing-at-sign.com] against http://127.0.0.1:4173/vulnara-ai/
-2026-12-10 04:27:25,539 INFO Session ending
-2026-12-10 04:27:28,850 INFO Session started for tests/test_authentication.py::TestEmailFormatHandling::test_malformed_emails_fail_native_validation[missing-at-sign.com] against http://127.0.0.1:4173/vulnara-ai/
-2026-12-10 04:27:29,507 INFO Session ending
-2026-12-10 04:27:32,824 INFO Session started for tests/test_authentication.py::TestEmailFormatHandling::test_malformed_emails_fail_native_validation[missing-at-sign.com] against http://127.0.0.1:4173/vulnara-ai/
-2026-12-10 04:27:33,557 INFO Session ending
+2026-12-10 04:47:25,975 INFO Session started for tests/test_authentication.py::TestEmailFormatHandling::test_malformed_emails_fail_native_validation[missing-at-sign.com] against http://127.0.0.1:4173/vulnara-ai/
+2026-12-10 04:47:26,746 INFO Session ending

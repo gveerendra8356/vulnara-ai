@@ -1,0 +1,2 @@
+2026-12-10 04:48:50,449 INFO Session started for tests/test_authorization.py::TestAuthorizedAccess::test_protected_route_does_not_bounce_back_to_login[scan_detail] against http://127.0.0.1:4173/vulnara-ai/
+2026-12-10 04:48:56,131 INFO Session ending

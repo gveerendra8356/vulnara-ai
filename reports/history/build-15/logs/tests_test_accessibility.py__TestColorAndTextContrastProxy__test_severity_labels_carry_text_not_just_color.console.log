@@ -1,0 +1,6 @@
+2026-12-10 04:46:09,460 INFO Session started for tests/test_accessibility.py::TestColorAndTextContrastProxy::test_severity_labels_carry_text_not_just_color against http://127.0.0.1:4173/vulnara-ai/
+2026-12-10 04:46:11,654 INFO Session ending
+2026-12-10 04:46:15,190 INFO Session started for tests/test_accessibility.py::TestColorAndTextContrastProxy::test_severity_labels_carry_text_not_just_color against http://127.0.0.1:4173/vulnara-ai/
+2026-12-10 04:46:17,128 INFO Session ending
+2026-12-10 04:46:20,565 INFO Session started for tests/test_accessibility.py::TestColorAndTextContrastProxy::test_severity_labels_carry_text_not_just_color against http://127.0.0.1:4173/vulnara-ai/
+2026-12-10 04:46:22,037 INFO Session ending

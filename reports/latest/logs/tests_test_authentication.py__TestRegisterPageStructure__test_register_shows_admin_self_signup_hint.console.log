@@ -1,2 +1,2 @@
-2026-12-10 04:25:35,556 INFO Session started for tests/test_authentication.py::TestRegisterPageStructure::test_register_shows_admin_self_signup_hint against http://127.0.0.1:4173/vulnara-ai/
-2026-12-10 04:25:35,851 INFO Session ending
+2026-12-10 04:47:03,567 INFO Session started for tests/test_authentication.py::TestRegisterPageStructure::test_register_shows_admin_self_signup_hint against http://127.0.0.1:4173/vulnara-ai/
+2026-12-10 04:47:03,914 INFO Session ending

@@ -1,0 +1,2 @@
+2026-12-10 04:47:42,643 INFO Session started for tests/test_authentication.py::TestEmailFormatHandling::test_malformed_email_blocks_form_submission against http://127.0.0.1:4173/vulnara-ai/
+2026-12-10 04:47:43,742 INFO Session ending

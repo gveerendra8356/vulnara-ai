@@ -1,2 +1,2 @@
-2026-12-10 04:25:29,270 INFO Session started for tests/test_accessibility.py::TestHeadingStructure::test_login_page_has_an_h1 against http://127.0.0.1:4173/vulnara-ai/
-2026-12-10 04:25:29,527 INFO Session ending
+2026-12-10 04:46:54,755 INFO Session started for tests/test_accessibility.py::TestHeadingStructure::test_login_page_has_an_h1 against http://127.0.0.1:4173/vulnara-ai/
+2026-12-10 04:46:55,113 INFO Session ending

@@ -1,0 +1,2 @@
+2026-12-10 04:47:02,519 INFO Session started for tests/test_authentication.py::TestRegisterPageStructure::test_register_has_heading against http://127.0.0.1:4173/vulnara-ai/
+2026-12-10 04:47:02,908 INFO Session ending

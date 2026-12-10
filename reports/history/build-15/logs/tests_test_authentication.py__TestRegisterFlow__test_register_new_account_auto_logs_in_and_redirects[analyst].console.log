@@ -1,0 +1,2 @@
+2026-12-10 04:47:57,230 INFO Session started for tests/test_authentication.py::TestRegisterFlow::test_register_new_account_auto_logs_in_and_redirects[analyst] against http://127.0.0.1:4173/vulnara-ai/
+2026-12-10 04:47:59,403 INFO Session ending

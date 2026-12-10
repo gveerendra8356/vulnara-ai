@@ -1,2 +1,4 @@
-2026-12-10 04:25:47,175 INFO Session started for tests/test_authentication.py::TestSuccessfulLogin::test_login_button_shows_busy_state_while_submitting against http://127.0.0.1:4173/vulnara-ai/
-2026-12-10 04:25:48,480 INFO Session ending
+2026-12-10 04:47:17,919 INFO Session started for tests/test_authentication.py::TestSuccessfulLogin::test_login_button_shows_busy_state_while_submitting against http://127.0.0.1:4173/vulnara-ai/
+2026-12-10 04:47:39,509 INFO Session ending
+2026-12-10 04:47:43,138 INFO Session started for tests/test_authentication.py::TestSuccessfulLogin::test_login_button_shows_busy_state_while_submitting against http://127.0.0.1:4173/vulnara-ai/
+2026-12-10 04:47:44,745 INFO Session ending

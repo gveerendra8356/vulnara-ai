@@ -1,0 +1,2 @@
+2026-12-10 04:48:18,384 INFO Session started for tests/test_authorization.py::TestUnauthenticatedRedirects::test_direct_navigation_to_protected_route_redirects_to_login[new_scan] against http://127.0.0.1:4173/vulnara-ai/
+2026-12-10 04:48:19,103 INFO Session ending

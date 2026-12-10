@@ -1,0 +1,2 @@
+2026-12-10 04:47:06,943 INFO Session started for tests/test_authentication.py::TestRegisterPageStructure::test_register_email_field_is_required against http://127.0.0.1:4173/vulnara-ai/
+2026-12-10 04:47:07,545 INFO Session ending

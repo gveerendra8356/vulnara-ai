@@ -1,0 +1,6 @@
+2026-12-10 04:48:29,401 INFO Session started for tests/test_authorization.py::TestAdminRouteGating::test_client_cannot_access_admin_routes[admin_config] against http://127.0.0.1:4173/vulnara-ai/
+2026-12-10 04:48:31,002 INFO Session ending
+2026-12-10 04:48:34,437 INFO Session started for tests/test_authorization.py::TestAdminRouteGating::test_client_cannot_access_admin_routes[admin_config] against http://127.0.0.1:4173/vulnara-ai/
+2026-12-10 04:48:35,873 INFO Session ending
+2026-12-10 04:48:39,296 INFO Session started for tests/test_authorization.py::TestAdminRouteGating::test_client_cannot_access_admin_routes[admin_config] against http://127.0.0.1:4173/vulnara-ai/
+2026-12-10 04:48:40,825 INFO Session ending

@@ -1,0 +1,2 @@
+2026-12-10 04:47:09,438 INFO Session started for tests/test_authentication.py::TestLoginRegisterTabNavigation::test_clicking_login_tab_from_register_navigates_to_login against http://127.0.0.1:4173/vulnara-ai/
+2026-12-10 04:47:10,228 INFO Session ending

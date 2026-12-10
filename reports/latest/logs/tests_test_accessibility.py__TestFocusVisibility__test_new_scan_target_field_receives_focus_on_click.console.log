@@ -1,6 +1,6 @@
-2026-12-10 04:24:59,023 INFO Session started for tests/test_accessibility.py::TestFocusVisibility::test_new_scan_target_field_receives_focus_on_click against http://127.0.0.1:4173/vulnara-ai/
-2026-12-10 04:25:00,750 INFO Session ending
-2026-12-10 04:25:04,134 INFO Session started for tests/test_accessibility.py::TestFocusVisibility::test_new_scan_target_field_receives_focus_on_click against http://127.0.0.1:4173/vulnara-ai/
-2026-12-10 04:25:05,630 INFO Session ending
-2026-12-10 04:25:09,030 INFO Session started for tests/test_accessibility.py::TestFocusVisibility::test_new_scan_target_field_receives_focus_on_click against http://127.0.0.1:4173/vulnara-ai/
-2026-12-10 04:25:10,465 INFO Session ending
+2026-12-10 04:46:24,743 INFO Session started for tests/test_accessibility.py::TestFocusVisibility::test_new_scan_target_field_receives_focus_on_click against http://127.0.0.1:4173/vulnara-ai/
+2026-12-10 04:46:26,815 INFO Session ending
+2026-12-10 04:46:30,322 INFO Session started for tests/test_accessibility.py::TestFocusVisibility::test_new_scan_target_field_receives_focus_on_click against http://127.0.0.1:4173/vulnara-ai/
+2026-12-10 04:46:32,107 INFO Session ending
+2026-12-10 04:46:35,594 INFO Session started for tests/test_accessibility.py::TestFocusVisibility::test_new_scan_target_field_receives_focus_on_click against http://127.0.0.1:4173/vulnara-ai/
+2026-12-10 04:46:37,298 INFO Session ending

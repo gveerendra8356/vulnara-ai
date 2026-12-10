@@ -1,0 +1,2 @@
+2026-12-10 04:46:59,176 INFO Session started for tests/test_authentication.py::TestLoginPageStructure::test_login_page_has_submit_button against http://127.0.0.1:4173/vulnara-ai/
+2026-12-10 04:46:59,615 INFO Session ending

@@ -1,0 +1,2 @@
+2026-12-10 04:47:14,410 INFO Session started for tests/test_authentication.py::TestSuccessfulLogin::test_login_via_enter_key_submits_form against http://127.0.0.1:4173/vulnara-ai/
+2026-12-10 04:47:15,811 INFO Session ending
