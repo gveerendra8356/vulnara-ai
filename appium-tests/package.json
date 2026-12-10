@@ -1,0 +1,15 @@
+{
+  "name": "vulnara-appium-tests",
+  "version": "1.0.0",
+  "description": "Appium (WebdriverIO, JS) E2E tests for the Vulnara mobile app",
+  "private": true,
+  "scripts": {
+    "test": "mocha tests/**/*.js --timeout 180000 --reporter spec",
+    "catalog": "node lib/gen-catalog-xlsx.js"
+  },
+  "dependencies": {
+    "exceljs": "^4.4.0",
+    "mocha": "^10.7.3",
+    "webdriverio": "^8.40.0"
+  }
+}

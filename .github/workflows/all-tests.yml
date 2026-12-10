@@ -1,0 +1,245 @@
+name: All Tests (Selenium · Appium · Load · Security)
+
+# One workflow that runs all four test suites and makes EVERY Excel report
+# downloadable from the run's Artifacts:
+#
+#   • Selenium web E2E   (JS)      -> selenium-report.xlsx  + selenium_test_cases.xlsx (337)
+#   • Appium mobile E2E  (JS)      -> appium-report.xlsx    + appium_test_cases.xlsx   (343)
+#   • Load test (100 users / 60s)  -> load_report.xlsx      + load_test_cases.xlsx     (354)
+#   • Security (SAST + deps + DAST)-> findings.xlsx, endpoint-inventory.xlsx, dast_test_cases.xlsx (592)
+#
+# A final "bundle" job gathers every .xlsx into a single artifact:
+#   vulnara-all-excel-reports
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+concurrency:
+  group: all-tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # ───────────────────────── 1. Selenium web E2E (JS) ────────────────────────
+  selenium:
+    name: Selenium Web E2E (JS)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Install Selenium suite
+        working-directory: selenium-tests
+        run: npm ci || npm install
+      - name: Run Selenium E2E (live subset + 300+ catalog)
+        working-directory: selenium-tests
+        env:
+          BASE_URL: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/
+          SELENIUM_LIVE: "1"
+        run: |
+          npm test
+          npm run catalog
+      - name: Upload Selenium Excel
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: selenium-excel
+          path: |
+            selenium-tests/reports/selenium-report.xlsx
+            selenium-tests/test-cases/selenium_test_cases.xlsx
+          if-no-files-found: warn
+          retention-days: 30
+
+  # ───────────────────────── 2. Appium mobile E2E (JS) ───────────────────────
+  appium:
+    name: Appium Mobile E2E (JS)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Install Appium suite
+        working-directory: appium-tests
+        run: npm ci || npm install
+      - name: Run Appium E2E (300+ catalog; live device subset runs with an emulator)
+        working-directory: appium-tests
+        run: |
+          npm test
+          npm run catalog
+      - name: Upload Appium Excel
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: appium-excel
+          path: |
+            appium-tests/reports/appium-report.xlsx
+            appium-tests/test-cases/appium_test_cases.xlsx
+          if-no-files-found: warn
+          retention-days: 30
+
+  # ───────────────────────── 3. Load test (100 users / 60s) ──────────────────
+  load:
+    name: Load Test (100 users / 60s)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+          cache-dependency-path: |
+            backend/requirements.txt
+            load-tests/requirements.txt
+      - name: Install backend + load deps
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r backend/requirements.txt
+          pip install -r load-tests/requirements.txt
+      - name: Seed DB and start backend
+        working-directory: backend
+        env:
+          DATABASE_URL: "sqlite+aiosqlite:///./ci_load.db"
+          VULNARA_SECRET_KEY: "ci-load-test-secret"
+        run: |
+          python seed_db.py || echo "seed reported non-zero (tables also created on startup)"
+          nohup uvicorn app.main:app --host 127.0.0.1 --port 8000 > ../load-tests/backend.log 2>&1 &
+          for i in $(seq 1 45); do curl -sf http://127.0.0.1:8000/health >/dev/null && break; sleep 2; done
+          curl -sf http://127.0.0.1:8000/health || { echo "backend unhealthy"; tail -50 ../load-tests/backend.log; exit 1; }
+      - name: Generate load catalog + run Locust + report
+        working-directory: load-tests
+        env:
+          LOAD_BASE_URL: "http://127.0.0.1:8000"
+          LOAD_USERS: "100"
+          LOAD_SPAWN_RATE: "20"
+          LOAD_RUN_TIME: "60s"
+        run: |
+          python test_cases/generate_catalog.py
+          mkdir -p reports
+          locust -f locustfile.py --headless -u "$LOAD_USERS" -r "$LOAD_SPAWN_RATE" -t "$LOAD_RUN_TIME" \
+            --host "$LOAD_BASE_URL" --csv reports/load --csv-full-history --only-summary
+          python reports/generate_report.py --stats reports/load_stats.csv --commit "${{ github.sha }}"
+      - name: Load summary
+        if: always()
+        run: cat load-tests/reports/summary.md >> "$GITHUB_STEP_SUMMARY" || true
+      - name: Upload Load Excel
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: load-excel
+          path: |
+            load-tests/reports/load_report.xlsx
+            test-cases/load_test_cases.xlsx
+          if-no-files-found: warn
+          retention-days: 30
+
+  # ───────────────────────── 4. Security (SAST + deps) ───────────────────────
+  security:
+    name: Security (SAST + dependencies)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      OUT: "Vulnerability Test Results"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Install report + scanner tooling
+        run: |
+          python -m pip install --upgrade pip
+          pip install openpyxl semgrep==1.90.0 pip-audit==2.7.3
+      - name: Backend + endpoint inventory
+        run: python security/endpoint_inventory.py --routes backend/app/api/routes --out "$OUT"
+      - name: Semgrep (SAST)
+        continue-on-error: true
+        run: semgrep scan --config p/security-audit --config p/owasp-top-ten --json --output semgrep.json --timeout 120 . || true
+      - name: Gitleaks (secrets)
+        continue-on-error: true
+        run: |
+          V=8.18.4
+          curl -sSL "https://github.com/gitleaks/gitleaks/releases/download/v${V}/gitleaks_${V}_linux_x64.tar.gz" -o gl.tgz
+          tar -xzf gl.tgz gitleaks
+          ./gitleaks detect --no-git --report-format json --report-path gitleaks.json --exit-code 0 || true
+      - name: Trivy (dependencies)
+        continue-on-error: true
+        run: |
+          curl -sfL https://raw.githubusercontent.com/aquasecurity/trivy/v0.56.2/contrib/install.sh | sh -s -- -b "$RUNNER_TEMP/bin" v0.56.2
+          "$RUNNER_TEMP/bin/trivy" fs --scanners vuln --format json --output trivy.json --severity CRITICAL,HIGH,MEDIUM,LOW --exit-code 0 . || true
+      - name: pip-audit
+        continue-on-error: true
+        run: pip-audit -r backend/requirements.txt -f json -o pip-audit.json || true
+      - name: npm audit
+        continue-on-error: true
+        working-directory: vulnara-web
+        run: |
+          npm ci || npm install
+          npm audit --json > ../npm-audit.json || true
+      - name: Build DAST test-case catalog (Excel)
+        run: python dast/test_cases/generate_catalog.py || true
+      - name: Aggregate findings + Critical gate
+        run: |
+          python security/generate_report.py --out "$OUT" \
+            --semgrep semgrep.json --gitleaks gitleaks.json --trivy trivy.json \
+            --pip-audit pip-audit.json --npm-audit npm-audit.json --commit "${{ github.sha }}"
+      - name: Security summary
+        if: always()
+        run: |
+          { echo "# Security Review"; echo ""; cat "$OUT/executive-summary.md" 2>/dev/null || echo "_No summary._"; } >> "$GITHUB_STEP_SUMMARY"
+      - name: Upload Security Excel
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: security-excel
+          path: |
+            Vulnerability Test Results/findings.xlsx
+            Vulnerability Test Results/endpoint-inventory.xlsx
+            test-cases/dast_test_cases.xlsx
+          if-no-files-found: warn
+          retention-days: 30
+
+  # ───────────────────────── bundle: all Excel in one artifact ────────────────
+  bundle:
+    name: Bundle all Excel reports
+    needs: [selenium, appium, load, security]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download all suite artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: downloaded
+      - name: Collect every .xlsx
+        run: |
+          mkdir -p "all-excel-reports"
+          find downloaded -name "*.xlsx" -exec cp {} "all-excel-reports/" \;
+          echo "## 📊 Test Excel reports in this run" >> "$GITHUB_STEP_SUMMARY"
+          echo "" >> "$GITHUB_STEP_SUMMARY"
+          echo "| File | Size |" >> "$GITHUB_STEP_SUMMARY"
+          echo "|------|------|" >> "$GITHUB_STEP_SUMMARY"
+          for f in all-excel-reports/*.xlsx; do
+            [ -f "$f" ] && echo "| $(basename "$f") | $(du -h "$f" | cut -f1) |" >> "$GITHUB_STEP_SUMMARY"
+          done
+          echo "" >> "$GITHUB_STEP_SUMMARY"
+          echo "Download them from the **vulnara-all-excel-reports** artifact below." >> "$GITHUB_STEP_SUMMARY"
+      - name: Upload combined Excel artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: vulnara-all-excel-reports
+          path: all-excel-reports/*.xlsx
+          if-no-files-found: warn
+          retention-days: 90

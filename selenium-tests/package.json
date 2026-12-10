@@ -1,0 +1,15 @@
+{
+  "name": "vulnara-selenium-tests",
+  "version": "1.0.0",
+  "description": "Selenium WebDriver (JS) E2E tests for the Vulnara web frontend",
+  "private": true,
+  "scripts": {
+    "test": "mocha tests/**/*.js --timeout 120000 --reporter spec",
+    "catalog": "node lib/gen-catalog-xlsx.js"
+  },
+  "dependencies": {
+    "exceljs": "^4.4.0",
+    "mocha": "^10.7.3",
+    "selenium-webdriver": "^4.25.0"
+  }
+}

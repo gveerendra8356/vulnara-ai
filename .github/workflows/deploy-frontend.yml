@@ -12,6 +12,8 @@ name: Deploy App (Frontend + Backend)
 # gh-pages branch. Use this when you want an immediate deploy of the whole app.
 
 on:
+  push:
+    branches: [main]
   workflow_dispatch:
     inputs:
       deploy_backend:
@@ -91,7 +93,7 @@ jobs:
   deploy-backend:
     name: Deploy Backend (Render)
     runs-on: ubuntu-latest
-    if: ${{ inputs.deploy_backend }}
+    if: ${{ github.event_name == 'push' || inputs.deploy_backend }}
     environment:
       name: backend
       url: ${{ vars.BACKEND_URL || 'https://vulnara-backend.onrender.com' }}
