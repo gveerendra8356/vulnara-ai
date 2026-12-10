@@ -1,21 +1,45 @@
-name: Deploy Frontend to GitHub Pages
+name: Deploy App (Frontend + Backend)
+
+# Deploys the WHOLE Vulnara app and prints the live URLs in the run:
+#   • Frontend (React/Vite)  -> GitHub Pages  (gh-pages branch)
+#   • Backend  (FastAPI)      -> Render        (via deploy hook)
+#
+# The deployed URLs are shown in two places on every run:
+#   1. The job's "production" / "backend" Environment chip (clickable URL).
+#   2. The Actions Run Summary (the big "Deployment URLs" panel).
+#
+# Manual trigger only, so it never races the gated deploy in deploy.yml for the
+# gh-pages branch. Use this when you want an immediate deploy of the whole app.
 
 on:
-  # The gated deploy now lives in deploy.yml (it deploys ONLY after all four
-  # test suites + Bundle Reports pass). This standalone deploy is kept for
-  # manual use only, so the two never race for the gh-pages branch.
-  workflow_dispatch: # Allow manual trigger from GitHub UI
+  workflow_dispatch:
+    inputs:
+      deploy_backend:
+        description: "Also trigger the backend (Render) deploy"
+        type: boolean
+        default: true
 
 permissions:
-  contents: write  # Needed to push to gh-pages branch
+  contents: write   # frontend job pushes to the gh-pages branch
+
+concurrency:
+  group: deploy-app-${{ github.ref }}
+  cancel-in-progress: false
 
 jobs:
-  build-and-deploy:
+  # ─────────────────────────── FRONTEND → GitHub Pages ───────────────────────
+  deploy-frontend:
+    name: Deploy Frontend (GitHub Pages)
     runs-on: ubuntu-latest
+    environment:
+      name: production
+      # Shown as a clickable URL on the run (the "deployed url visible in the workflow").
+      url: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/
+    outputs:
+      url: ${{ steps.urls.outputs.frontend_url }}
     defaults:
       run:
         working-directory: vulnara-web
-
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -30,11 +54,9 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Build
+      - name: Build (production)
+        # Vite reads vulnara-web/.env.production (real backend, VITE_USE_MOCK=false).
         run: npm run build
-        # Vite automatically reads vulnara-web/.env.production at build time.
-        # VITE_API_BASE_URL and VITE_WS_BASE_URL are already set there.
-        # VITE_USE_MOCK=false is also set there, disabling mock mode.
 
       - name: Deploy to GitHub Pages
         uses: peaceiris/actions-gh-pages@v4
@@ -42,3 +64,96 @@ jobs:
           github_token: ${{ secrets.GITHUB_TOKEN }}
           publish_dir: vulnara-web/dist
           publish_branch: gh-pages
+          keep_files: true   # keep /reports/* published by deploy-reports.yml
+
+      - name: Compute + verify the live frontend URL
+        id: urls
+        working-directory: ${{ github.workspace }}
+        run: |
+          FRONTEND_URL="https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/"
+          echo "frontend_url=$FRONTEND_URL" >> "$GITHUB_OUTPUT"
+          echo "Waiting for GitHub Pages to serve the new build ..."
+          code="000"
+          for i in $(seq 1 30); do
+            code="$(curl -s -o /dev/null -w '%{http_code}' "$FRONTEND_URL" || echo 000)"
+            [ "$code" = "200" ] && break
+            sleep 10
+          done
+          echo "Frontend HTTP status: $code"
+          {
+            echo "### 🌐 Frontend deployed"
+            echo ""
+            echo "- **URL:** $FRONTEND_URL"
+            echo "- **HTTP status:** $code"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  # ─────────────────────────────── BACKEND → Render ──────────────────────────
+  deploy-backend:
+    name: Deploy Backend (Render)
+    runs-on: ubuntu-latest
+    if: ${{ inputs.deploy_backend }}
+    environment:
+      name: backend
+      url: ${{ vars.BACKEND_URL || 'https://vulnara-backend.onrender.com' }}
+    steps:
+      - name: Trigger Render deploy
+        env:
+          HOOK: ${{ secrets.RENDER_DEPLOY_HOOK_URL }}
+        run: |
+          if [ -n "$HOOK" ]; then
+            echo "Triggering Render deploy hook ..."
+            curl -fsS -X POST "$HOOK" > /dev/null && echo "✓ Render deploy triggered"
+          else
+            echo "::notice::RENDER_DEPLOY_HOOK_URL secret is not set."
+            echo "Skipping explicit trigger. If the Render service is connected to this"
+            echo "repo, Render auto-deploys from main on push. To let this workflow"
+            echo "trigger it, add the repo secret RENDER_DEPLOY_HOOK_URL (Render →"
+            echo "service → Settings → Deploy Hook)."
+          fi
+
+      - name: Wait for backend to become healthy
+        id: health
+        run: |
+          BACKEND_URL="${{ vars.BACKEND_URL || 'https://vulnara-backend.onrender.com' }}"
+          echo "backend_url=$BACKEND_URL" >> "$GITHUB_OUTPUT"
+          echo "Polling $BACKEND_URL/health (Render free tier can cold-start ~60s) ..."
+          code="000"
+          for i in $(seq 1 30); do
+            code="$(curl -s -o /dev/null -w '%{http_code}' "$BACKEND_URL/health" || echo 000)"
+            [ "$code" = "200" ] && break
+            sleep 10
+          done
+          echo "Backend /health status: $code"
+          {
+            echo "### 🔌 Backend deployed"
+            echo ""
+            echo "- **URL:** $BACKEND_URL"
+            echo "- **/health status:** $code"
+          } >> "$GITHUB_STEP_SUMMARY"
+          # Don't fail the whole deploy on a slow cold start; report status only.
+          if [ "$code" != "200" ]; then echo "::warning::Backend not healthy yet (status $code). It may still be waking up."; fi
+
+  # ───────────────────────── Deployment URLs (summary panel) ──────────────────
+  deployment-urls:
+    name: Deployment URLs
+    needs: [deploy-frontend, deploy-backend]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Publish deployment URLs
+        run: |
+          FRONTEND_URL="https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/"
+          BACKEND_URL="${{ vars.BACKEND_URL || 'https://vulnara-backend.onrender.com' }}"
+          {
+            echo "# 🚀 Vulnara — Live Deployment"
+            echo ""
+            echo "| Component | URL |"
+            echo "|-----------|-----|"
+            echo "| 🌐 Web app (frontend) | $FRONTEND_URL |"
+            echo "| 🔌 API (backend)      | $BACKEND_URL |"
+            echo "| 📘 API docs (Swagger) | $BACKEND_URL/docs |"
+            echo ""
+            echo "_Frontend: GitHub Pages · Backend: Render · DB: Neon Postgres_"
+          } >> "$GITHUB_STEP_SUMMARY"
+          echo "Frontend: $FRONTEND_URL"
+          echo "Backend:  $BACKEND_URL"

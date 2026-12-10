@@ -275,11 +275,15 @@ jobs:
           path: reports
           retention-days: 90
 
-  # ───────────────────────────── deploy web only ─────────────────────────
+  # ───────────────────────── deploy frontend → GitHub Pages ──────────────────
   deploy:
     name: Deploy Web (GitHub Pages)
     needs: [bundle-reports]
     runs-on: ubuntu-latest
+    environment:
+      name: production
+      # Clickable live URL shown on the run.
+      url: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/
     defaults:
       run:
         working-directory: vulnara-web
@@ -299,9 +303,77 @@ jobs:
         # Reads vulnara-web/.env.production (real backend, VITE_USE_MOCK=false).
         run: npm run build
 
-      - name: Deploy ONLY the web app to GitHub Pages
+      - name: Deploy the web app to GitHub Pages
         uses: peaceiris/actions-gh-pages@v4
         with:
           github_token: ${{ secrets.GITHUB_TOKEN }}
           publish_dir: vulnara-web/dist
           publish_branch: gh-pages
+          keep_files: true   # keep /reports/* published by deploy-reports.yml
+
+      - name: Report frontend URL
+        working-directory: ${{ github.workspace }}
+        run: |
+          FRONTEND_URL="https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/"
+          {
+            echo "### 🌐 Frontend deployed"
+            echo "- **URL:** $FRONTEND_URL"
+          } >> "$GITHUB_STEP_SUMMARY"
+          echo "Frontend: $FRONTEND_URL"
+
+  # ───────────────────────────── deploy backend → Render ─────────────────────
+  deploy-backend:
+    name: Deploy Backend (Render)
+    needs: [bundle-reports]
+    runs-on: ubuntu-latest
+    environment:
+      name: backend
+      url: ${{ vars.BACKEND_URL || 'https://vulnara-backend.onrender.com' }}
+    steps:
+      - name: Trigger Render deploy
+        env:
+          HOOK: ${{ secrets.RENDER_DEPLOY_HOOK_URL }}
+        run: |
+          if [ -n "$HOOK" ]; then
+            curl -fsS -X POST "$HOOK" > /dev/null && echo "✓ Render deploy triggered"
+          else
+            echo "::notice::RENDER_DEPLOY_HOOK_URL not set — relying on Render's auto-deploy from main. Add the secret to let this job trigger it."
+          fi
+
+      - name: Wait for backend to become healthy
+        run: |
+          BACKEND_URL="${{ vars.BACKEND_URL || 'https://vulnara-backend.onrender.com' }}"
+          echo "Polling $BACKEND_URL/health ..."
+          code="000"
+          for i in $(seq 1 30); do
+            code="$(curl -s -o /dev/null -w '%{http_code}' "$BACKEND_URL/health" || echo 000)"
+            [ "$code" = "200" ] && break
+            sleep 10
+          done
+          {
+            echo "### 🔌 Backend deployed"
+            echo "- **URL:** $BACKEND_URL"
+            echo "- **/health status:** $code"
+          } >> "$GITHUB_STEP_SUMMARY"
+          if [ "$code" != "200" ]; then echo "::warning::Backend not healthy yet (status $code)."; fi
+
+  # ───────────────────────── Deployment URLs (summary panel) ──────────────────
+  deployment-urls:
+    name: Deployment URLs
+    needs: [deploy, deploy-backend]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Publish deployment URLs
+        run: |
+          FRONTEND_URL="https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/"
+          BACKEND_URL="${{ vars.BACKEND_URL || 'https://vulnara-backend.onrender.com' }}"
+          {
+            echo "# 🚀 Vulnara — Live Deployment"
+            echo ""
+            echo "| Component | URL |"
+            echo "|-----------|-----|"
+            echo "| 🌐 Web app (frontend) | $FRONTEND_URL |"
+            echo "| 🔌 API (backend)      | $BACKEND_URL |"
+            echo "| 📘 API docs (Swagger) | $BACKEND_URL/docs |"
+          } >> "$GITHUB_STEP_SUMMARY"
