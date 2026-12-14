@@ -107,6 +107,12 @@ async def ensure_config_table():
                 await conn.execute(text(f"ALTER TABLE users ADD COLUMN {_col} {_type}"))
                 logging.info("startup migration: added users.%s", _col)
 
+    # If upgrading an existing deployment that already has an admin user,
+    # seed the singleton Organization row once on startup.
+    from app.api.routes.organization import ensure_default_org
+    async with AsyncSessionLocal() as session:
+        await ensure_default_org(session)
+
 
 @app.on_event("startup")
 async def start_scheduler():
