@@ -2,8 +2,11 @@ import { BrowserRouter, Routes, Route } from "react-router-dom";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { AuthProvider } from "./context/AuthContext";
 import { ProtectedRoute } from "./components/ProtectedRoute";
+import { SetupGate } from "./components/SetupGate";
 import { AppLayout } from "./components/AppLayout";
 
+import { SetupPage } from "./pages/SetupPage";
+import { OrganizationPage } from "./pages/OrganizationPage";
 import { LoginPage } from "./pages/LoginPage";
 import { RegisterPage } from "./pages/RegisterPage";
 import { ForgotPasswordPage } from "./pages/ForgotPasswordPage";
@@ -38,7 +41,9 @@ export default function App() {
     <QueryClientProvider client={queryClient}>
       <AuthProvider>
         <BrowserRouter basename="/vulnara-ai/">
+          <SetupGate>
           <Routes>
+            <Route path="/setup" element={<SetupPage />} />
             <Route path="/login" element={<LoginPage />} />
             <Route path="/register" element={<RegisterPage />} />
             <Route path="/forgot-password" element={<ForgotPasswordPage />} />
@@ -70,6 +75,14 @@ export default function App() {
                 }
               />
               <Route
+                path="/admin/organization"
+                element={
+                  <ProtectedRoute requireAdmin>
+                    <OrganizationPage />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
                 path="/admin/departments"
                 element={
                   <ProtectedRoute requireAdmin>
@@ -97,6 +110,7 @@ export default function App() {
 
             <Route path="*" element={<NotFoundPage />} />
           </Routes>
+          </SetupGate>
         </BrowserRouter>
       </AuthProvider>
     </QueryClientProvider>

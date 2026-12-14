@@ -279,7 +279,11 @@ async def create_user_admin(
         password_hash=get_password_hash(payload.temp_password),
         full_name=payload.full_name,
         role=payload.role,
-        is_active=True
+        is_active=True,
+        department_id=payload.department_id,
+        designation=payload.designation,
+        phone=payload.phone,
+        joining_date=payload.joining_date,
     )
     session.add(new_user)
     await session.commit()

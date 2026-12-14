@@ -124,5 +124,63 @@ class AdminRepository {
       throw ApiClient.toApiException(e);
     }
   }
+
+  /// Create an employee (admin only). Role is 'analyst' or 'admin'.
+  Future<Map<String, dynamic>> createUser({
+    required String email,
+    required String fullName,
+    required String role,
+    required String tempPassword,
+    String? departmentId,
+    String? designation,
+    String? phone,
+    String? joiningDate, // ISO yyyy-MM-dd
+  }) async {
+    try {
+      final response = await _client.dio.post('/auth/users', data: {
+        'email': email,
+        'full_name': fullName,
+        'role': role,
+        'temp_password': tempPassword,
+        if (departmentId != null) 'department_id': departmentId,
+        if (designation != null && designation.isNotEmpty) 'designation': designation,
+        if (phone != null && phone.isNotEmpty) 'phone': phone,
+        if (joiningDate != null && joiningDate.isNotEmpty) 'joining_date': joiningDate,
+      });
+      return response.data as Map<String, dynamic>;
+    } on DioException catch (e) {
+      throw ApiClient.toApiException(e);
+    }
+  }
+
+  /// Edit an employee's role/department/HR details (admin only).
+  Future<Map<String, dynamic>> updateUser(
+    String userId, {
+    String? fullName,
+    String? role,
+    bool? isActive,
+    Object? departmentId = _unset,
+    String? designation,
+    String? phone,
+    String? joiningDate,
+  }) async {
+    try {
+      final body = <String, dynamic>{};
+      if (fullName != null) body['full_name'] = fullName;
+      if (role != null) body['role'] = role;
+      if (isActive != null) body['is_active'] = isActive;
+      if (!identical(departmentId, _unset)) body['department_id'] = departmentId;
+      if (designation != null) body['designation'] = designation;
+      if (phone != null) body['phone'] = phone;
+      if (joiningDate != null) body['joining_date'] = joiningDate;
+      final response = await _client.dio.patch('/admin/users/$userId', data: body);
+      return response.data as Map<String, dynamic>;
+    } on DioException catch (e) {
+      throw ApiClient.toApiException(e);
+    }
+  }
 }
+
+/// Sentinel so `departmentId` can distinguish "not provided" from "set to null".
+const Object _unset = Object();
 
