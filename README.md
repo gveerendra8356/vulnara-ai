@@ -55,6 +55,10 @@ Vulnara is built for organizations, using **departments** as the unit of scoping
 
 **Employee management** — Admins manage their people from an **Employees** screen on web and mobile. Every employee is a login account enriched with HR details — **role, department, designation, phone, and joining date** — and can be added, edited, or deactivated by an admin. Analysts self-register as before.
 
+**Organization onboarding (first run)** — On a brand-new deployment (no organization yet) both the web and mobile apps show a one-time **Set up your organization** screen. It captures the organization profile (name, domain, industry) and creates the **first admin** in a single step (`POST /organization/setup`, locked with `409` afterwards). The organization profile is then editable by admins from an **Organization** screen (`GET` / `PUT /organization`).
+
+**Employee management** — Admins manage their people from an **Employees** screen on web and mobile. Every employee is a login account enriched with HR details — **role, department, designation, phone, and joining date** — and can be added, edited, or deactivated by an admin. Analysts self-register as before.
+
 ### 7. Account Recovery (Forgot / Reset Password)
 A self-service password-reset flow on both web and mobile:
 - Request a reset link from the **Forgot password?** page by entering your registered email.
