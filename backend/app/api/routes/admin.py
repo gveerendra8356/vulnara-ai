@@ -25,6 +25,7 @@ from app.models.user import User
 from app.models.scan import Scan
 from app.models.system_config import SystemConfig
 from app.core.config import DEFAULT_CONFIG
+from app.schemas.auth import AdminUpdateUserRequest
 
 router = APIRouter(prefix="/admin", tags=["admin"])
 
@@ -129,6 +130,9 @@ async def list_users(
             User.role,
             User.is_active,
             User.department_id,
+            User.designation,
+            User.phone,
+            User.joining_date,
             User.created_at,
             User.last_login_at,
             func.coalesce(scan_counts_stmt.c.scan_count, 0).label("scan_count"),
@@ -148,6 +152,9 @@ async def list_users(
             "role": row.role,
             "is_active": row.is_active,
             "department_id": str(row.department_id) if row.department_id else None,
+            "designation": row.designation,
+            "phone": row.phone,
+            "joining_date": row.joining_date.isoformat() if row.joining_date else None,
             "created_at": row.created_at,
             "last_login_at": row.last_login_at,
             "scan_count": row.scan_count,
@@ -197,29 +204,38 @@ async def get_user_scans(
     }
 
 
-class ToggleActiveRequest(BaseModel):
-    is_active: bool
-
-
 @router.patch("/users/{user_id}")
 async def update_user(
     user_id: uuid.UUID,
-    payload: ToggleActiveRequest,
+    payload: AdminUpdateUserRequest,
     current_user: CurrentUser = Depends(get_current_user),
     session: AsyncSession = Depends(get_session),
 ):
-    """Toggle a user's active status (admin only)."""
+    """Edit an employee (admin only): active status, role, department and HR
+    details. Only the fields supplied are changed. You cannot deactivate or
+    change the role of your own account."""
     _require_admin(current_user)
-
-    if user_id == current_user.user_id:
-        raise HTTPException(status_code=400, detail="Cannot modify your own account status")
 
     result = await session.execute(select(User).where(User.user_id == user_id))
     user = result.scalar_one_or_none()
     if not user:
         raise HTTPException(status_code=404, detail="User not found")
 
-    user.is_active = payload.is_active
+    data = payload.model_dump(exclude_unset=True)
+
+    # Guard self-modification of the sensitive fields only.
+    if user_id == current_user.user_id:
+        if "is_active" in data and data["is_active"] != user.is_active:
+            raise HTTPException(status_code=400, detail="Cannot change your own account status")
+        if "role" in data and data["role"] != user.role:
+            raise HTTPException(status_code=400, detail="Cannot change your own role")
+
+    if data.get("role") not in (None, "admin", "analyst"):
+        raise HTTPException(status_code=400, detail="Invalid role")
+
+    for field, value in data.items():
+        setattr(user, field, value)
+
     session.add(user)
     await session.commit()
     await session.refresh(user)
@@ -230,6 +246,10 @@ async def update_user(
         "full_name": user.full_name,
         "role": user.role,
         "is_active": user.is_active,
+        "department_id": str(user.department_id) if user.department_id else None,
+        "designation": user.designation,
+        "phone": user.phone,
+        "joining_date": user.joining_date.isoformat() if user.joining_date else None,
     }
 
 

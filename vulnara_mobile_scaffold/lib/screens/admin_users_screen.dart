@@ -22,6 +22,11 @@ final _userScansProvider =
   return ref.watch(adminRepositoryProvider).getUserScans(userId);
 });
 
+final _departmentsProvider =
+    FutureProvider.autoDispose<List<Map<String, dynamic>>>((ref) async {
+  return ref.watch(organizationRepositoryProvider).listDepartments();
+});
+
 // ── Screen ─────────────────────────────────────────────────────────────────
 
 class AdminUsersScreen extends ConsumerStatefulWidget {
@@ -53,6 +58,21 @@ class _AdminUsersScreenState extends ConsumerState<AdminUsersScreen> {
     );
   }
 
+  void _openEmployeeForm({Map<String, dynamic>? existing}) {
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: VulnaraColors.pageBackground,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      isScrollControlled: true,
+      builder: (ctx) => _EmployeeFormSheet(
+        existing: existing,
+        onSaved: () => ref.invalidate(adminUsersProvider),
+      ),
+    );
+  }
+
   Future<void> _toggleActive(Map<String, dynamic> user) async {
     final current = user['is_active'] as bool? ?? true;
     try {
@@ -73,11 +93,21 @@ class _AdminUsersScreenState extends ConsumerState<AdminUsersScreen> {
   @override
   Widget build(BuildContext context) {
     final usersAsync = ref.watch(adminUsersProvider);
+    final deptMap = <String, String>{
+      for (final d in (ref.watch(_departmentsProvider).valueOrNull ?? const []))
+        d['department_id'] as String: d['name'] as String,
+    };
 
     return Scaffold(
       backgroundColor: VulnaraColors.pageBackground,
       extendBodyBehindAppBar: true,
       appBar: const VulnaraAppBar(),
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: () => _openEmployeeForm(),
+        backgroundColor: VulnaraColors.primary,
+        icon: const Icon(Icons.person_add),
+        label: const Text('Add'),
+      ),
       body: SafeArea(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -88,10 +118,10 @@ class _AdminUsersScreenState extends ConsumerState<AdminUsersScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('User Management', style: VulnaraFonts.headlineMd()),
+                  Text('Employees', style: VulnaraFonts.headlineMd()),
                   const SizedBox(height: 4),
                   Text(
-                    'All registered users · manage access',
+                    'Your organization · roles, departments & details',
                     style: VulnaraFonts.codeSm(color: VulnaraColors.onSurfaceVariant),
                   ),
                   const SizedBox(height: 12),
@@ -209,8 +239,10 @@ class _AdminUsersScreenState extends ConsumerState<AdminUsersScreen> {
                       itemBuilder: (ctx, i) => _UserCard(
                         user: filtered[i],
                         roleColor: _roleColor(filtered[i]['role'] as String? ?? 'analyst'),
+                        deptName: deptMap[filtered[i]['department_id']],
                         onViewScans: () => _showUserScans(filtered[i]),
                         onToggleActive: () => _toggleActive(filtered[i]),
+                        onEdit: () => _openEmployeeForm(existing: filtered[i]),
                       ),
                     ),
                   );
@@ -232,12 +264,16 @@ class _UserCard extends StatelessWidget {
     required this.roleColor,
     required this.onViewScans,
     required this.onToggleActive,
+    required this.onEdit,
+    this.deptName,
   });
 
   final Map<String, dynamic> user;
   final Color roleColor;
   final VoidCallback onViewScans;
   final VoidCallback onToggleActive;
+  final VoidCallback onEdit;
+  final String? deptName;
 
   @override
   Widget build(BuildContext context) {
@@ -247,6 +283,7 @@ class _UserCard extends StatelessWidget {
     final isActive = user['is_active'] as bool? ?? true;
     final scanCount = user['scan_count'] as int? ?? 0;
     final lastLogin = user['last_login_at'] as String?;
+    final designation = user['designation'] as String?;
 
     return Material(
       color: VulnaraColors.surfaceContainer,
@@ -322,6 +359,19 @@ class _UserCard extends StatelessWidget {
                         ),
                       ],
                     ),
+                    if ((designation != null && designation.isNotEmpty) || deptName != null) ...[
+                      const SizedBox(height: 8),
+                      Row(
+                        children: [
+                          if (designation != null && designation.isNotEmpty) ...[
+                            _MetaChip(icon: Icons.work_outline, label: designation),
+                            const SizedBox(width: 8),
+                          ],
+                          if (deptName != null)
+                            _MetaChip(icon: Icons.groups_outlined, label: deptName!),
+                        ],
+                      ),
+                    ],
                     const SizedBox(height: 10),
                     const Divider(height: 1),
                     const SizedBox(height: 10),
@@ -340,6 +390,9 @@ class _UserCard extends StatelessWidget {
                           color: isActive ? Colors.green : VulnaraColors.onSurfaceVariant,
                         ),
                         const Spacer(),
+                        // Edit button
+                        _ActionBtn(label: 'Edit', icon: Icons.edit, onTap: onEdit),
+                        const SizedBox(width: 6),
                         // View scans button
                         _ActionBtn(label: 'Scans', icon: Icons.arrow_forward_ios, onTap: onViewScans),
                         const SizedBox(width: 6),
@@ -418,6 +471,237 @@ class _ActionBtn extends StatelessWidget {
             Text(label, style: VulnaraFonts.labelCaps(color: c).copyWith(fontSize: 9)),
           ],
         ),
+      ),
+    );
+  }
+}
+
+// ── Employee add/edit form ───────────────────────────────────────────────────
+
+class _EmployeeFormSheet extends ConsumerStatefulWidget {
+  const _EmployeeFormSheet({this.existing, required this.onSaved});
+  final Map<String, dynamic>? existing;
+  final VoidCallback onSaved;
+
+  @override
+  ConsumerState<_EmployeeFormSheet> createState() => _EmployeeFormSheetState();
+}
+
+class _EmployeeFormSheetState extends ConsumerState<_EmployeeFormSheet> {
+  late final TextEditingController _fullName;
+  late final TextEditingController _email;
+  late final TextEditingController _designation;
+  late final TextEditingController _phone;
+  late final TextEditingController _password;
+  String _role = 'analyst';
+  String? _departmentId;
+  DateTime? _joining;
+  bool _busy = false;
+  String? _error;
+
+  bool get _isEdit => widget.existing != null;
+
+  @override
+  void initState() {
+    super.initState();
+    final e = widget.existing;
+    _fullName = TextEditingController(text: e?['full_name'] as String? ?? '');
+    _email = TextEditingController(text: e?['email'] as String? ?? '');
+    _designation = TextEditingController(text: e?['designation'] as String? ?? '');
+    _phone = TextEditingController(text: e?['phone'] as String? ?? '');
+    _password = TextEditingController();
+    _role = e?['role'] as String? ?? 'analyst';
+    _departmentId = e?['department_id'] as String?;
+    final jd = e?['joining_date'] as String?;
+    if (jd != null) _joining = DateTime.tryParse(jd);
+  }
+
+  @override
+  void dispose() {
+    for (final c in [_fullName, _email, _designation, _phone, _password]) {
+      c.dispose();
+    }
+    super.dispose();
+  }
+
+  Future<void> _save() async {
+    if (_fullName.text.trim().isEmpty ||
+        (!_isEdit && (_email.text.trim().isEmpty || _password.text.length < 8))) {
+      setState(() => _error = 'Name, email and an 8+ char password are required.');
+      return;
+    }
+    setState(() { _busy = true; _error = null; });
+    final admin = ref.read(adminRepositoryProvider);
+    final joiningStr = _joining == null
+        ? null
+        : '${_joining!.year.toString().padLeft(4, '0')}-${_joining!.month.toString().padLeft(2, '0')}-${_joining!.day.toString().padLeft(2, '0')}';
+    try {
+      if (_isEdit) {
+        await admin.updateUser(
+          widget.existing!['user_id'] as String,
+          fullName: _fullName.text.trim(),
+          role: _role,
+          departmentId: _departmentId,
+          designation: _designation.text.trim(),
+          phone: _phone.text.trim(),
+          joiningDate: joiningStr,
+        );
+      } else {
+        await admin.createUser(
+          email: _email.text.trim(),
+          fullName: _fullName.text.trim(),
+          role: _role,
+          tempPassword: _password.text,
+          departmentId: _departmentId,
+          designation: _designation.text.trim(),
+          phone: _phone.text.trim(),
+          joiningDate: joiningStr,
+        );
+      }
+      widget.onSaved();
+      if (mounted) Navigator.of(context).pop();
+    } catch (e) {
+      if (mounted) setState(() => _error = e.toString());
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final depts = ref.watch(_departmentsProvider).valueOrNull ?? const [];
+    final bottom = MediaQuery.of(context).viewInsets.bottom;
+
+    return Padding(
+      padding: EdgeInsets.fromLTRB(20, 16, 20, bottom + 20),
+      child: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Center(
+              child: Container(
+                width: 36, height: 4,
+                decoration: BoxDecoration(
+                  color: VulnaraColors.outlineVariant,
+                  borderRadius: BorderRadius.circular(2),
+                ),
+              ),
+            ),
+            const SizedBox(height: 16),
+            Text(_isEdit ? 'Edit employee' : 'Add employee', style: VulnaraFonts.headlineMd()),
+            const SizedBox(height: 16),
+            _tf(_fullName, 'Full name *', Icons.badge),
+            if (!_isEdit) _tf(_email, 'Email *', Icons.mail, keyboard: TextInputType.emailAddress),
+            // Role
+            Padding(
+              padding: const EdgeInsets.only(bottom: 12),
+              child: DropdownButtonFormField<String>(
+                value: _role,
+                dropdownColor: VulnaraColors.surfaceContainerHigh,
+                decoration: _dec('Role', Icons.shield_outlined),
+                items: const [
+                  DropdownMenuItem(value: 'analyst', child: Text('Analyst')),
+                  DropdownMenuItem(value: 'admin', child: Text('Admin')),
+                ],
+                onChanged: (v) => setState(() => _role = v ?? 'analyst'),
+              ),
+            ),
+            // Department
+            Padding(
+              padding: const EdgeInsets.only(bottom: 12),
+              child: DropdownButtonFormField<String?>(
+                value: _departmentId,
+                dropdownColor: VulnaraColors.surfaceContainerHigh,
+                decoration: _dec('Department', Icons.groups_outlined),
+                items: [
+                  const DropdownMenuItem<String?>(value: null, child: Text('— Unassigned —')),
+                  ...depts.map((d) => DropdownMenuItem<String?>(
+                        value: d['department_id'] as String,
+                        child: Text(d['name'] as String),
+                      )),
+                ],
+                onChanged: (v) => setState(() => _departmentId = v),
+              ),
+            ),
+            _tf(_designation, 'Designation', Icons.work_outline),
+            _tf(_phone, 'Phone', Icons.phone, keyboard: TextInputType.phone),
+            // Joining date
+            Padding(
+              padding: const EdgeInsets.only(bottom: 12),
+              child: InkWell(
+                onTap: () async {
+                  final picked = await showDatePicker(
+                    context: context,
+                    initialDate: _joining ?? DateTime.now(),
+                    firstDate: DateTime(2000),
+                    lastDate: DateTime(2100),
+                  );
+                  if (picked != null) setState(() => _joining = picked);
+                },
+                child: InputDecorator(
+                  decoration: _dec('Joining date', Icons.event),
+                  child: Text(
+                    _joining == null
+                        ? 'Not set'
+                        : _joining!.toLocal().toString().substring(0, 10),
+                    style: VulnaraFonts.codeSm(
+                      color: _joining == null ? VulnaraColors.onSurfaceVariant : VulnaraColors.onSurface,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+            if (!_isEdit) _tf(_password, 'Temporary password * (min 8)', Icons.vpn_key),
+            if (_error != null) ...[
+              const SizedBox(height: 8),
+              Text(_error!, style: VulnaraFonts.codeSm(color: VulnaraColors.error)),
+            ],
+            const SizedBox(height: 16),
+            FilledButton.icon(
+              onPressed: _busy ? null : _save,
+              icon: _busy
+                  ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
+                  : Icon(_isEdit ? Icons.save : Icons.person_add),
+              label: Text(_busy ? 'Saving…' : (_isEdit ? 'Save' : 'Add employee')),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  InputDecoration _dec(String hint, IconData icon) => InputDecoration(
+        hintText: hint,
+        labelText: hint,
+        labelStyle: VulnaraFonts.codeSm(color: VulnaraColors.onSurfaceVariant),
+        hintStyle: VulnaraFonts.codeSm(color: VulnaraColors.onSurfaceVariant.withValues(alpha: 0.5)),
+        filled: true,
+        fillColor: VulnaraColors.surfaceContainerHigh,
+        prefixIcon: Icon(icon, size: 18, color: VulnaraColors.onSurfaceVariant),
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(VulnaraRadius.lg),
+          borderSide: const BorderSide(color: VulnaraColors.outlineVariant),
+        ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(VulnaraRadius.lg),
+          borderSide: const BorderSide(color: VulnaraColors.outlineVariant),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(VulnaraRadius.lg),
+          borderSide: const BorderSide(color: VulnaraColors.primary, width: 1.5),
+        ),
+        isDense: true,
+      );
+
+  Widget _tf(TextEditingController c, String hint, IconData icon, {TextInputType? keyboard}) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: TextField(
+        controller: c,
+        keyboardType: keyboard,
+        style: VulnaraFonts.codeSm(),
+        decoration: _dec(hint, icon),
       ),
     );
   }
