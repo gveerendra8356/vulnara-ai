@@ -13,8 +13,7 @@ const navItems = [
 ];
 
 const adminItems = [
-  { to: "/admin/organization", label: "Organization", icon: "corporate_fare" },
-  { to: "/admin/users", label: "Employees", icon: "badge" },
+  { to: "/admin/users", label: "User Management", icon: "group" },
   { to: "/admin/departments", label: "Departments", icon: "groups" },
   { to: "/admin/config", label: "Admin Config", icon: "settings" },
   { to: "/admin/cve", label: "CVE Database", icon: "database" },

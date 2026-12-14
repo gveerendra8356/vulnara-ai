@@ -645,62 +645,6 @@ async function toggleUserActive(userId, isActive) {
   return { ...user };
 }
 
-async function createUser(payload) {
-  await delay();
-  requireAuth();
-  const user = {
-    user_id: `u-${Date.now()}`,
-    email: payload.email,
-    full_name: payload.full_name,
-    role: payload.role || "analyst",
-    is_active: true,
-    department_id: payload.department_id ?? null,
-    designation: payload.designation ?? null,
-    phone: payload.phone ?? null,
-    joining_date: payload.joining_date ?? null,
-    created_at: new Date().toISOString(),
-    last_login_at: null,
-  };
-  state.users.push(user);
-  return { ...user };
-}
-
-async function updateUser(userId, payload) {
-  await delay();
-  requireAuth();
-  const user = state.users.find((u) => u.user_id === userId);
-  if (!user) throw new Error("User not found");
-  Object.assign(user, payload);
-  return { ...user };
-}
-
-// Single-org onboarding (mock): keep a module-level org object.
-let _mockOrg = null;
-async function getOrganization() {
-  await delay();
-  return { is_setup: !!_mockOrg, organization: _mockOrg };
-}
-async function setupOrganization(payload) {
-  await delay();
-  if (_mockOrg) throw new Error("This deployment is already set up");
-  _mockOrg = {
-    organization_id: `org-${Date.now()}`,
-    name: payload.org_name,
-    domain: payload.domain ?? null,
-    industry: payload.industry ?? null,
-    logo_url: payload.logo_url ?? null,
-    created_at: new Date().toISOString(),
-  };
-  return { ..._mockOrg };
-}
-async function updateOrganization(payload) {
-  await delay();
-  requireAuth();
-  if (!_mockOrg) throw new Error("Organization not set up yet");
-  Object.assign(_mockOrg, payload);
-  return { ..._mockOrg };
-}
-
 export const mockApi = {
   login,
   register,
@@ -744,10 +688,5 @@ export const mockApi = {
   listUsers,
   getUserScans,
   toggleUserActive,
-  createUser,
-  updateUser,
-  getOrganization,
-  setupOrganization,
-  updateOrganization,
 };
 

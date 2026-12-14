@@ -17,8 +17,6 @@ import 'screens/login_screen.dart';
 import 'screens/network_activity_screen.dart';
 import 'screens/new_scan_screen.dart';
 import 'screens/notifications_screen.dart';
-import 'screens/organization_screen.dart';
-import 'screens/setup_screen.dart';
 import 'screens/scheduled_scans_screen.dart';
 import 'screens/profile_screen.dart';
 import 'screens/remediation_approval_screen.dart';
@@ -41,9 +39,8 @@ final routerProvider = Provider<GoRouter>((ref) {
       final authState = ref.read(authProvider);
       final loggedIn = authState is AuthLoggedIn;
       final loc = state.matchedLocation;
-      // Pages reachable without a session (login + password recovery + one-time setup).
-      final onPublicPage =
-          loc == '/login' || loc == '/forgot-password' || loc == '/setup';
+      // Pages reachable without a session (login + password recovery).
+      final onPublicPage = loc == '/login' || loc == '/forgot-password';
 
       if (authState is AuthUnknown) return '/login';
       if (!loggedIn && !onPublicPage) return '/login';
@@ -62,9 +59,7 @@ final routerProvider = Provider<GoRouter>((ref) {
     },
     routes: [
       GoRoute(path: '/login', builder: (context, state) => const LoginScreen()),
-      GoRoute(path: '/setup', builder: (context, state) => const SetupScreen()),
       GoRoute(path: '/forgot-password', builder: (context, state) => const ForgotPasswordScreen()),
-      GoRoute(path: '/admin/organization', builder: (context, state) => const OrganizationScreen()),
       GoRoute(path: '/dashboard', builder: (context, state) => const DashboardScreen()),
       GoRoute(path: '/scans', builder: (context, state) => const ScanListScreen()),
       GoRoute(path: '/overview', builder: (context, state) => const NetworkActivityScreen()),

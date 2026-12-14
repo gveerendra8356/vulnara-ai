@@ -35,7 +35,6 @@ from app.api.routes.departments import router as departments_router
 from app.api.routes.overview import router as overview_router
 from app.api.routes.ml import router as ml_router
 from app.api.routes.schedules import router as schedules_router
-from app.api.routes.organization import router as organization_router
 from app.core.db import AsyncSessionLocal
 from app.models.system_config import SystemConfig
 from app.core.db import engine
@@ -56,7 +55,7 @@ async def ensure_config_table():
     # break table creation on a fresh database.
     from app.models import (  # noqa: F401
         user, scan, department, scan_schedule, triage_models, threat_log,
-        token_denylist, device_token, system_config, organization,
+        token_denylist, device_token, system_config,
     )
 
     async with engine.begin() as conn:
@@ -96,17 +95,6 @@ async def ensure_config_table():
                 )
                 logging.info("startup migration: added %s.department_id", _table)
 
-        # Employee details on the users table (Organization/Employees feature).
-        user_cols = await conn.run_sync(_columns, "users")
-        for _col, _type in (
-            ("designation", "VARCHAR(120)"),
-            ("phone", "VARCHAR(40)"),
-            ("joining_date", "DATE"),
-        ):
-            if user_cols and _col not in user_cols:
-                await conn.execute(text(f"ALTER TABLE users ADD COLUMN {_col} {_type}"))
-                logging.info("startup migration: added users.%s", _col)
-
 
 @app.on_event("startup")
 async def start_scheduler():
@@ -137,7 +125,6 @@ app.include_router(departments_router, tags=["departments"])
 app.include_router(overview_router, tags=["overview"])
 app.include_router(ml_router, tags=["ml"])
 app.include_router(schedules_router, tags=["schedules"])
-app.include_router(organization_router, tags=["organization"])
 
 
 @app.get("/health")

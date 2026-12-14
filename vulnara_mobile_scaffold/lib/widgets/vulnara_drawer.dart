@@ -125,21 +125,15 @@ class VulnaraDrawer extends ConsumerWidget {
                   if (isAdmin) ...[
                     const _DrawerSectionLabel('ADMIN'),
                     _DrawerItem(
-                      icon: Icons.corporate_fare,
-                      label: 'Organization',
-                      path: '/admin/organization',
-                      current: current,
-                    ),
-                    _DrawerItem(
-                      icon: Icons.badge_outlined,
-                      label: 'Employees',
-                      path: '/admin/users',
-                      current: current,
-                    ),
-                    _DrawerItem(
                       icon: Icons.groups_outlined,
                       label: 'Departments',
                       path: '/admin/departments',
+                      current: current,
+                    ),
+                    _DrawerItem(
+                      icon: Icons.group_outlined,
+                      label: 'User Management',
+                      path: '/admin/users',
                       current: current,
                     ),
                     _DrawerItem(

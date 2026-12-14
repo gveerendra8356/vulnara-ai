@@ -11,7 +11,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../providers/auth_provider.dart';
-import '../providers/core_providers.dart';
 import '../theme/vulnara_theme.dart';
 
 class LoginScreen extends ConsumerStatefulWidget {
@@ -39,18 +38,6 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     final authState = ref.watch(authProvider);
     final isLoggingIn = authState is AuthLoggingIn;
     final error = authState is AuthLoggedOut ? authState.error : null;
-
-    // First-run onboarding: if no organization exists yet, send the user to
-    // the one-time /setup screen. Fails open (stays on login) if the status
-    // can't be fetched.
-    ref.listen(organizationStatusProvider, (_, next) {
-      if (next.valueOrNull?['is_setup'] == false && mounted) {
-        WidgetsBinding.instance.addPostFrameCallback((_) {
-          if (mounted) context.go('/setup');
-        });
-      }
-    });
-    ref.watch(organizationStatusProvider);
 
     return Scaffold(
       backgroundColor: VulnaraColors.pageBackground,

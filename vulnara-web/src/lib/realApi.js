@@ -247,35 +247,6 @@ async function toggleUserActive(userId, isActive) {
   return data;
 }
 
-// ── Employees (admin-managed user accounts) ──────────────────────────────────
-async function createUser(payload) {
-  // payload: { email, full_name, role, temp_password, department_id?, designation?, phone?, joining_date? }
-  const { data } = await http.post("/auth/users", payload);
-  return data;
-}
-
-async function updateUser(userId, payload) {
-  // payload: any subset of { full_name, role, is_active, department_id, designation, phone, joining_date }
-  const { data } = await http.patch(`/admin/users/${userId}`, payload);
-  return data;
-}
-
-// ── Organization (single-org onboarding + profile) ───────────────────────────
-async function getOrganization() {
-  const { data } = await http.get("/organization");
-  return data; // { is_setup, organization }
-}
-
-async function setupOrganization(payload) {
-  const { data } = await http.post("/organization/setup", payload);
-  return data;
-}
-
-async function updateOrganization(payload) {
-  const { data } = await http.put("/organization", payload);
-  return data;
-}
-
 export const realApi = {
   login,
   register,
@@ -319,9 +290,4 @@ export const realApi = {
   listUsers,
   getUserScans,
   toggleUserActive,
-  createUser,
-  updateUser,
-  getOrganization,
-  setupOrganization,
-  updateOrganization,
 };

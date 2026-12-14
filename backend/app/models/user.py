@@ -9,9 +9,7 @@ from __future__ import annotations
 import uuid
 from datetime import datetime
 
-from datetime import date
-
-from sqlalchemy import String, DateTime, Date, ForeignKey, func
+from sqlalchemy import String, DateTime, ForeignKey, func
 from sqlalchemy import Uuid as UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -29,11 +27,6 @@ class User(Base):
     full_name: Mapped[str] = mapped_column(String(255), nullable=False)
     role: Mapped[str] = mapped_column(String(50), nullable=False, default="analyst")
     is_active: Mapped[bool] = mapped_column(default=True, nullable=False)
-
-    # Employee / HR details (shown on the Employees admin screen).
-    designation: Mapped[str | None] = mapped_column(String(120), nullable=True)
-    phone: Mapped[str | None] = mapped_column(String(40), nullable=True)
-    joining_date: Mapped[date | None] = mapped_column(Date, nullable=True)
 
     # Analysts are scoped to a single department; admins have none (see all).
     department_id: Mapped[uuid.UUID | None] = mapped_column(
