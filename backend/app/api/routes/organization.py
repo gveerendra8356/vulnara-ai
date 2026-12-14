@@ -36,12 +36,37 @@ async def _get_org(session: AsyncSession) -> Organization | None:
     return result.scalar_one_or_none()
 
 
+async def _has_admin(session: AsyncSession) -> bool:
+    result = await session.execute(
+        select(func.count(User.user_id)).where(User.role == "admin")
+    )
+    return (result.scalar() or 0) > 0
+
+
+async def ensure_default_org(session: AsyncSession) -> Organization | None:
+    """Return the singleton organization, seeding a default row if admins already exist.
+
+    Prevents an upgraded deployment (pre-existing admin users, empty organizations
+    table) from returning is_setup=False while POST /organization/setup locks with 409.
+    """
+    org = await _get_org(session)
+    if org is not None:
+        return org
+    if not await _has_admin(session):
+        return None
+    org = Organization(name="Vulnara")
+    session.add(org)
+    await session.commit()
+    await session.refresh(org)
+    return org
+
+
 @router.get("", response_model=OrganizationStatusResponse)
 async def get_organization(session: AsyncSession = Depends(get_session)):
     """Public: whether the deployment has been set up, plus the org profile.
     The clients use `is_setup` to decide whether to show the setup screen; the
     profile (name/logo) is shown on the login screen, so this is unauthenticated."""
-    org = await _get_org(session)
+    org = await ensure_default_org(session)
     if org is None:
         return {"is_setup": False, "organization": None}
     return {"is_setup": True, "organization": org}
@@ -54,14 +79,7 @@ async def setup_organization(
 ):
     """Public, one-time: create the organization and its first admin together.
     Rejected with 409 once an organization (or any admin) already exists."""
-    if await _get_org(session) is not None:
-        raise HTTPException(status_code=409, detail="This deployment is already set up")
-
-    # Defence in depth: if an admin somehow exists, don't allow a public bootstrap.
-    admin_count = await session.execute(
-        select(func.count(User.user_id)).where(User.role == "admin")
-    )
-    if (admin_count.scalar() or 0) > 0:
+    if await _get_org(session) is not None or await _has_admin(session):
         raise HTTPException(status_code=409, detail="This deployment is already set up")
 
     existing_email = await session.execute(
@@ -103,13 +121,13 @@ async def update_organization(
     if current_user.role != "admin":
         raise HTTPException(status_code=403, detail="Not authorized")
 
+    data = payload.model_dump(exclude_unset=True)
     org = await _get_org(session)
     if org is None:
-        raise HTTPException(status_code=404, detail="Organization not set up yet")
-
-    data = payload.model_dump(exclude_unset=True)
-    for field, value in data.items():
-        setattr(org, field, value)
+        org = Organization(name=data.pop("name", None) or "Vulnara", **data)
+    else:
+        for field, value in data.items():
+            setattr(org, field, value)
 
     session.add(org)
     await session.commit()

@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../core/api_exception.dart';
 import '../providers/core_providers.dart';
 import '../theme/vulnara_theme.dart';
 
@@ -54,8 +55,12 @@ class _SetupScreenState extends ConsumerState<SetupScreen> {
             adminEmail: _adminEmail.text.trim(),
             adminPassword: _adminPassword.text,
           );
+      ref.invalidate(organizationStatusProvider);
       if (mounted) setState(() => _done = true);
     } catch (e) {
+      if (e is ApiException && e.statusCode == 409) {
+        ref.invalidate(organizationStatusProvider);
+      }
       if (mounted) setState(() => _error = e.toString());
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -64,6 +69,10 @@ class _SetupScreenState extends ConsumerState<SetupScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final status = ref.watch(organizationStatusProvider).valueOrNull;
+    final alreadySetup = !_done && status?['is_setup'] == true;
+    final orgName = (status?['organization'] as Map<String, dynamic>?)?['name'] as String?;
+
     return Scaffold(
       backgroundColor: VulnaraColors.pageBackground,
       body: SafeArea(
@@ -72,11 +81,39 @@ class _SetupScreenState extends ConsumerState<SetupScreen> {
             padding: const EdgeInsets.all(24),
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 480),
-              child: _done ? _success() : _form(),
+              child: _done
+                  ? _success()
+                  : alreadySetup
+                      ? _alreadyConfigured(orgName)
+                      : _form(),
             ),
           ),
         ),
       ),
+    );
+  }
+
+  Widget _alreadyConfigured(String? orgName) {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        const Icon(Icons.verified, color: VulnaraColors.primary, size: 48),
+        const SizedBox(height: 16),
+        Text('Already configured', style: VulnaraFonts.headlineMd()),
+        const SizedBox(height: 8),
+        Text(
+          orgName != null && orgName.isNotEmpty
+              ? 'This Vulnara deployment has already been set up for $orgName.'
+              : 'This Vulnara deployment has already been set up.',
+          textAlign: TextAlign.center,
+          style: VulnaraFonts.codeSm(color: VulnaraColors.onSurfaceVariant),
+        ),
+        const SizedBox(height: 20),
+        FilledButton(
+          onPressed: () => context.go('/login'),
+          child: const Text('Go to login'),
+        ),
+      ],
     );
   }
 

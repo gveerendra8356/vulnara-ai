@@ -90,6 +90,9 @@ export function SetupPage() {
       qc.invalidateQueries({ queryKey: ["org-status"] });
       setDone(true);
     } catch (err) {
+      if (err?.response?.status === 409) {
+        await qc.invalidateQueries({ queryKey: ["org-status"] });
+      }
       setError(err?.response?.data?.detail || err.message || "Setup failed");
     } finally {
       setBusy(false);
