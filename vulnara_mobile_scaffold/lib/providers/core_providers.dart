@@ -55,3 +55,10 @@ final adminRepositoryProvider = Provider<AdminRepository>((ref) {
 final organizationRepositoryProvider = Provider<OrganizationRepository>((ref) {
   return OrganizationRepository(ref.watch(apiClientProvider));
 });
+
+/// Public organization status: { is_setup, organization }. Drives the
+/// one-time setup flow and the Organization profile screen.
+final organizationStatusProvider =
+    FutureProvider.autoDispose<Map<String, dynamic>>((ref) async {
+  return ref.watch(organizationRepositoryProvider).getOrganizationStatus();
+});

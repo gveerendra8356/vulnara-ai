@@ -11,6 +11,62 @@ class OrganizationRepository {
 
   final ApiClient _client;
 
+  // ---- Organization profile / onboarding (single-org) ------------------
+  /// Public: { is_setup, organization }. Used to decide whether to show the
+  /// one-time setup screen and to brand the login screen.
+  Future<Map<String, dynamic>> getOrganizationStatus() async {
+    try {
+      final response = await _client.dio.get('/organization');
+      return response.data as Map<String, dynamic>;
+    } on DioException catch (e) {
+      throw ApiClient.toApiException(e);
+    }
+  }
+
+  /// One-time onboarding: creates the organization and its first admin.
+  Future<Map<String, dynamic>> setupOrganization({
+    required String orgName,
+    String? domain,
+    String? industry,
+    required String adminFullName,
+    required String adminEmail,
+    required String adminPassword,
+  }) async {
+    try {
+      final response = await _client.dio.post('/organization/setup', data: {
+        'org_name': orgName,
+        if (domain != null && domain.isNotEmpty) 'domain': domain,
+        if (industry != null && industry.isNotEmpty) 'industry': industry,
+        'admin_full_name': adminFullName,
+        'admin_email': adminEmail,
+        'admin_password': adminPassword,
+      });
+      return response.data as Map<String, dynamic>;
+    } on DioException catch (e) {
+      throw ApiClient.toApiException(e);
+    }
+  }
+
+  /// Admin: update the organization profile.
+  Future<Map<String, dynamic>> updateOrganization({
+    String? name,
+    String? domain,
+    String? industry,
+    String? logoUrl,
+  }) async {
+    try {
+      final response = await _client.dio.put('/organization', data: {
+        if (name != null) 'name': name,
+        'domain': domain,
+        'industry': industry,
+        'logo_url': logoUrl,
+      });
+      return response.data as Map<String, dynamic>;
+    } on DioException catch (e) {
+      throw ApiClient.toApiException(e);
+    }
+  }
+
   /// Org-wide (admin) or department-scoped (analyst) security overview:
   /// metrics, discovered assets, recent activity, department breakdown.
   Future<Map<String, dynamic>> getOverview() async {
