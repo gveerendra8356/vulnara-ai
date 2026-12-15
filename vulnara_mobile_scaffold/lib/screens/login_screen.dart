@@ -181,21 +181,36 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                                 ),
                               ],
                             ),
-                            Align(
-                              alignment: Alignment.centerRight,
-                              child: TextButton(
-                                onPressed: () => context.push('/forgot-password'),
-                                style: TextButton.styleFrom(
-                                  padding: const EdgeInsets.symmetric(vertical: 4),
-                                  minimumSize: Size.zero,
-                                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                            const SizedBox(height: 8),
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                TextButton(
+                                  onPressed: () => context.push('/register'),
+                                  style: TextButton.styleFrom(
+                                    padding: const EdgeInsets.symmetric(vertical: 4),
+                                    minimumSize: Size.zero,
+                                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                                  ),
+                                  child: Text(
+                                    'Create account',
+                                    style: VulnaraFonts.codeSm(color: VulnaraColors.primary),
+                                  ),
                                 ),
-                                child: Text(
-                                  'Forgot password?',
-                                  style: VulnaraFonts.codeSm(
-                                      color: VulnaraColors.onSurfaceVariant.withValues(alpha: 0.8)),
+                                TextButton(
+                                  onPressed: () => context.push('/forgot-password'),
+                                  style: TextButton.styleFrom(
+                                    padding: const EdgeInsets.symmetric(vertical: 4),
+                                    minimumSize: Size.zero,
+                                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                                  ),
+                                  child: Text(
+                                    'Forgot password?',
+                                    style: VulnaraFonts.codeSm(
+                                        color: VulnaraColors.onSurfaceVariant.withValues(alpha: 0.8)),
+                                  ),
                                 ),
-                              ),
+                              ],
                             ),
                           ],
                         ),

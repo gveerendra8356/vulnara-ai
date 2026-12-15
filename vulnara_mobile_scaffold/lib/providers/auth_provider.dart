@@ -73,6 +73,31 @@ class AuthNotifier extends StateNotifier<AuthState> {
     }
   }
 
+  /// Registers a new analyst account via POST /auth/register, then signs in
+  /// automatically. Returns null on success or an error message on failure.
+  Future<String?> register({
+    required String fullName,
+    required String email,
+    required String password,
+  }) async {
+    try {
+      await _ref.read(authRepositoryProvider).register(
+            email: email,
+            password: password,
+            fullName: fullName,
+          );
+      await login(email: email, password: password);
+      if (state case AuthLoggedOut(:final error)) {
+        return error ?? 'Account created — please sign in.';
+      }
+      return null;
+    } on ApiException catch (e) {
+      return e.message;
+    } catch (e) {
+      return e.toString();
+    }
+  }
+
   /// Wires push-notification handling (idempotent) and registers this
   /// device's FCM token. Failures here must never break login, so the
   /// whole thing is best-effort.
