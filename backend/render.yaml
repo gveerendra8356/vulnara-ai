@@ -1,12 +1,14 @@
 services:
   - type: web
     name: vulnara-backend
-    runtime: python
+    # Docker runtime so the image can install `nmap` (nmap -sV gives real
+    # service/version detection -- the plain Python runtime can't apt-install
+    # system packages, which forced the inaccurate pure-Python fallback scanner).
+    runtime: docker
     plan: free
     region: singapore          # closest free region to India; change if you prefer another
     rootDir: backend
-    buildCommand: pip install -r requirements.txt
-    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    dockerfilePath: ./Dockerfile   # relative to rootDir -> backend/Dockerfile
     healthCheckPath: /health
     envVars:
       - key: DATABASE_URL
@@ -15,5 +17,7 @@ services:
         generateValue: true     # Render auto-generates a strong random secret for you
       - key: GROQ_API_KEY
         sync: false             # you paste your Groq key in the Render dashboard
+      - key: NVD_API_KEY
+        sync: false             # paste your NVD API key — raises NVD rate limit 5->50 per 30s
       - key: CORS_ORIGINS
         value: http://localhost:5173   # update after your frontend is deployed, e.g. add https://your-app.vercel.app
