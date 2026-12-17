@@ -11,12 +11,13 @@ import uuid
 from datetime import datetime, timezone
 
 from fastapi import APIRouter, Depends, HTTPException, status
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 from sqlalchemy import select, delete
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.auth import CurrentUser, get_current_user
 from app.core.db import get_session
+from app.core.target_validation import validate_target
 from app.models.scan_schedule import ScanSchedule
 
 router = APIRouter()
@@ -30,6 +31,12 @@ class ScheduleCreateRequest(BaseModel):
     authorization_justification: str = Field(min_length=10)
     active_testing_enabled: bool = False
     interval_minutes: int = Field(ge=MIN_INTERVAL_MINUTES, le=10080)  # 5 min .. 1 week
+
+    @field_validator("target")
+    @classmethod
+    def target_is_valid_host(cls, v: str) -> str:
+        # Must be a real hostname or IP address, not arbitrary text.
+        return validate_target(v)
 
 
 class ScheduleUpdateRequest(BaseModel):

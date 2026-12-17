@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../core/target_validation.dart';
 import '../providers/core_providers.dart';
 import '../theme/vulnara_theme.dart';
 import '../widgets/glass_panel.dart';
@@ -61,7 +62,9 @@ class _ScheduledScansScreenState extends ConsumerState<ScheduledScansScreen> {
   Widget build(BuildContext context) {
     final schedulesAsync = ref.watch(_schedulesProvider);
     final repo = ref.read(organizationRepositoryProvider);
-    final canCreate = _target.text.trim().isNotEmpty && _authorized && _justify.text.trim().length >= 10;
+    final targetValid = isValidScanTarget(_target.text);
+    final targetTouched = _target.text.trim().isNotEmpty;
+    final canCreate = targetValid && _authorized && _justify.text.trim().length >= 10;
 
     return Scaffold(
       backgroundColor: VulnaraColors.pageBackground,
@@ -92,7 +95,11 @@ class _ScheduledScansScreenState extends ConsumerState<ScheduledScansScreen> {
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text('NEW SCHEDULE', style: VulnaraFonts.labelCaps()),
               const SizedBox(height: 10),
-              _field(_target, 'Target (IP, domain or URL)', onChanged: (_) => setState(() {})),
+              _field(_target, 'Target (hostname, IP, CIDR or URL)', onChanged: (_) => setState(() {})),
+              if (targetTouched && !targetValid) ...[
+                const SizedBox(height: 4),
+                Text(targetError, style: VulnaraFonts.codeSm(color: VulnaraColors.error)),
+              ],
               const SizedBox(height: 8),
               _field(_justify, 'Authorization justification (min 10 chars)', onChanged: (_) => setState(() {})),
               const SizedBox(height: 10),

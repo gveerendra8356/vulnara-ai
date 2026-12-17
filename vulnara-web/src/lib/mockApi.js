@@ -9,6 +9,7 @@ import {
   mockCveDefs,
   nextId,
 } from "./mockData";
+import { isValidTarget, TARGET_ERROR } from "./targetValidation";
 
 // Mutable in-memory copies so create/update calls actually persist for the
 // lifetime of the browser tab (resets on refresh — there is no real DB
@@ -222,6 +223,11 @@ async function createScan(payload) {
   }
   if (!payload.authorization_justification?.trim()) {
     const err = new Error("authorization_justification is required and cannot be blank.");
+    err.status = 422;
+    throw err;
+  }
+  if (!isValidTarget(payload.target)) {
+    const err = new Error(TARGET_ERROR);
     err.status = 422;
     throw err;
   }

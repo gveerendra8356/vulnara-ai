@@ -3,6 +3,7 @@ import { useNavigate, useLocation } from "react-router-dom";
 import { useMutation } from "@tanstack/react-query";
 import { api } from "../lib/api";
 import { ErrorBanner } from "../components/Primitives";
+import { isValidTarget, TARGET_ERROR } from "../lib/targetValidation";
 
 export function NewScanPage() {
   const navigate = useNavigate();
@@ -25,11 +26,17 @@ export function NewScanPage() {
     onError: (err) => setError(err.message),
   });
 
-  const canSubmit = target.trim().length > 0 && authorized && justification.trim().length >= 10;
+  const targetValid = isValidTarget(target);
+  const targetTouched = target.trim().length > 0;
+  const canSubmit = targetValid && authorized && justification.trim().length >= 10;
 
   const handleSubmit = (e) => {
     e.preventDefault();
     setError("");
+    if (!targetValid) {
+      setError(TARGET_ERROR);
+      return;
+    }
     if (!canSubmit) {
       setError("Confirm authorization and provide a justification of at least 10 characters before scanning.");
       return;
@@ -71,13 +78,23 @@ export function NewScanPage() {
                   Target IP / Hostname
                 </label>
                 <input
-                  className="w-full bg-[#131313] border border-outline-variant rounded-md px-4 py-3 text-on-surface font-code-sm text-code-sm focus:outline-none focus:border-primary transition-colors placeholder:text-on-surface-variant/50"
+                  className={`w-full bg-[#131313] border rounded-md px-4 py-3 text-on-surface font-code-sm text-code-sm focus:outline-none transition-colors placeholder:text-on-surface-variant/50 ${
+                    targetTouched && !targetValid
+                      ? "border-error focus:border-error"
+                      : "border-outline-variant focus:border-primary"
+                  }`}
                   placeholder="e.g. staging.example.com or 10.0.4.22"
                   value={target}
                   onChange={(e) => setTarget(e.target.value)}
                   required
                 />
-                <div className="text-[11px] text-on-surface-variant/70 mt-1.5">Domain or IP address. One target per scan.</div>
+                {targetTouched && !targetValid ? (
+                  <div className="text-[11px] text-error mt-1.5">{TARGET_ERROR}</div>
+                ) : (
+                  <div className="text-[11px] text-on-surface-variant/70 mt-1.5">
+                    Must be a real hostname or IP address. One target per scan.
+                  </div>
+                )}
               </div>
 
               <div>
@@ -156,8 +173,8 @@ export function NewScanPage() {
             </button>
             <button
               type="submit"
-              disabled={mutation.isPending}
-              className="px-6 py-2.5 rounded-md text-sm font-bold bg-primary text-surface hover:bg-primary-fixed transition-colors shadow-[0_0_10px_rgba(200,198,197,0.3)] flex items-center gap-2 disabled:opacity-60"
+              disabled={mutation.isPending || !canSubmit}
+              className="px-6 py-2.5 rounded-md text-sm font-bold bg-primary text-surface hover:bg-primary-fixed transition-colors shadow-[0_0_10px_rgba(200,198,197,0.3)] flex items-center gap-2 disabled:opacity-60 disabled:cursor-not-allowed"
             >
               <span className="material-symbols-outlined text-sm font-bold">play_arrow</span>
               {mutation.isPending ? "Submitting..." : "Initialize Scan"}
