@@ -264,21 +264,24 @@ class TestXssPayloadsStoredInertly:
     async def test_xss_payload_in_scan_target_stored_as_plain_text(self, client, client1_headers, payload):
         """
         CATEGORY: Injection
-        TITLE: XSS payload in scan target is stored and returned as inert text
-        OBJECTIVE: This is a JSON API (not server-rendered HTML), so reflected
-                    XSS here would only matter if a frontend renders the field
-                    unescaped -- confirm the API itself does not execute or
-                    unescape it server-side (e.g. via templating).
-        EXPECTED: 201 Created, payload returned byte-for-byte as JSON string data.
+        TITLE: XSS payload in scan target is rejected or stored inert (never executed)
+        OBJECTIVE: The scan target is now format-validated (hostname/IP/CIDR/URL),
+                    so an XSS payload is rejected outright (422). This is also a
+                    JSON API (not server-rendered HTML); if a payload ever slips
+                    the format gate, confirm the API still returns it as inert
+                    text rather than executing/unescaping it server-side.
+        EXPECTED: 422 Unprocessable Entity (format rejected); or, if accepted,
+                    201 with the payload returned byte-for-byte as JSON string data.
         SEVERITY: Medium
         """
         r = await client.post("/scans", headers=client1_headers, json={
             "target": payload, "authorization_confirmed": True,
             "authorization_justification": "XSS regression test payload.",
         })
-        assert r.status_code == 201
-        assert r.json()["target"] == payload
-        assert r.headers.get("content-type", "").startswith("application/json")
+        assert r.status_code in (201, 422)
+        if r.status_code == 201:
+            assert r.json()["target"] == payload
+            assert r.headers.get("content-type", "").startswith("application/json")
 
     @pytest.mark.parametrize("payload", XSS_PAYLOADS)
     async def test_xss_payload_in_remediation_reject_reason_stored_inertly(self, client, admin_headers, seeded_remediation_2, payload):

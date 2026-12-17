@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { api } from "../lib/api";
 import { LoadingRow, EmptyState, ErrorBanner } from "../components/Primitives";
+import { isValidTarget, TARGET_ERROR } from "../lib/targetValidation";
 
 const INTERVALS = [
   { label: "Every 15 minutes", value: 15 },
@@ -53,7 +54,18 @@ export function SchedulesPage() {
     onSuccess: invalidate,
   });
 
-  const canCreate = target.trim() && authorized && justification.trim().length >= 10;
+  const targetValid = isValidTarget(target);
+  const targetTouched = target.trim().length > 0;
+  const canCreate = targetValid && authorized && justification.trim().length >= 10;
+
+  const handleCreate = () => {
+    setError("");
+    if (!targetValid) {
+      setError(TARGET_ERROR);
+      return;
+    }
+    createMut.mutate();
+  };
 
   return (
     <div className="p-container-padding max-w-5xl mx-auto flex flex-col gap-6">
@@ -73,12 +85,19 @@ export function SchedulesPage() {
       <div className="glass-panel rounded-xl p-5 flex flex-col gap-4">
         <h3 className="text-sm font-bold text-on-surface uppercase tracking-wider">New schedule</h3>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <input
-            className="bg-[#0d1117] border border-outline-variant rounded-lg py-2 px-3 text-sm text-on-surface focus:outline-none focus:border-primary/50"
-            placeholder="Target (IP, domain, or URL)"
-            value={target}
-            onChange={(e) => setTarget(e.target.value)}
-          />
+          <div className="flex flex-col gap-1">
+            <input
+              className={`bg-[#0d1117] border rounded-lg py-2 px-3 text-sm text-on-surface focus:outline-none ${
+                targetTouched && !targetValid ? "border-error focus:border-error" : "border-outline-variant focus:border-primary/50"
+              }`}
+              placeholder="Target hostname or IP (e.g. staging.example.com)"
+              value={target}
+              onChange={(e) => setTarget(e.target.value)}
+            />
+            {targetTouched && !targetValid && (
+              <span className="text-[11px] text-error">{TARGET_ERROR}</span>
+            )}
+          </div>
           <select
             className="bg-[#0d1117] border border-outline-variant rounded-lg py-2 px-3 text-sm text-on-surface focus:outline-none focus:border-primary/50 cursor-pointer"
             value={interval}
@@ -104,7 +123,7 @@ export function SchedulesPage() {
             I confirm I'm authorized to scan this target
           </label>
           <button
-            onClick={() => createMut.mutate()}
+            onClick={handleCreate}
             disabled={!canCreate || createMut.isPending}
             className="ml-auto bg-primary text-primary-container px-4 py-2 rounded-lg font-bold hover:bg-primary/90 transition-colors disabled:opacity-50 flex items-center gap-2"
           >

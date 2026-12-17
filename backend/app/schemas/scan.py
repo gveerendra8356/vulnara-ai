@@ -21,6 +21,8 @@ from datetime import datetime
 
 from pydantic import BaseModel, Field, field_validator
 
+from app.core.target_validation import validate_target
+
 
 class ScanCreateRequest(BaseModel):
     target: str = Field(..., min_length=1, max_length=255, description="Domain or IP to scan")
@@ -48,10 +50,9 @@ class ScanCreateRequest(BaseModel):
 
     @field_validator("target")
     @classmethod
-    def target_not_blank(cls, v: str) -> str:
-        if not v.strip():
-            raise ValueError("target cannot be blank")
-        return v.strip()
+    def target_is_valid_host(cls, v: str) -> str:
+        # Must be a real hostname or IP address, not arbitrary text.
+        return validate_target(v)
 
 
 class ScanCreateResponse(BaseModel):

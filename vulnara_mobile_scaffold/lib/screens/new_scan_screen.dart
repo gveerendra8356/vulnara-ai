@@ -15,6 +15,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../core/api_exception.dart';
+import '../core/target_validation.dart';
 import '../providers/core_providers.dart';
 import '../theme/vulnara_theme.dart';
 
@@ -113,7 +114,12 @@ class _NewScanScreenState extends ConsumerState<NewScanScreen> {
                             _ConfigField(
                               controller: _targetController,
                               hint: 'e.g., https://api.internal.corp or 10.0.0.1/24',
-                              validator: (v) => (v == null || v.trim().isEmpty) ? 'Target is required' : null,
+                              validator: (v) {
+                                final t = (v ?? '').trim();
+                                if (t.isEmpty) return 'Target is required';
+                                if (!isValidScanTarget(t)) return targetError;
+                                return null;
+                              },
                             ),
                             const SizedBox(height: VulnaraSpacing.stackLg),
                             const _FieldLabel(
