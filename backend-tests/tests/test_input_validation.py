@@ -38,16 +38,19 @@ class TestScanTargetValidation:
         })
         assert r.status_code == 422
 
-    async def test_target_at_max_length_255_accepted(self, client, client1_headers):
+    async def test_target_long_valid_fqdn_accepted(self, client, client1_headers):
         """
         CATEGORY: Input Validation
-        TITLE: POST /scans accepts a target at the 255-char boundary
-        OBJECTIVE: Confirm max_length=255 is inclusive.
+        TITLE: POST /scans accepts a long but validly-formatted FQDN
+        OBJECTIVE: Confirm a long hostname whose labels are each valid
+                   (<=63 chars) and whose total length is within the DNS
+                   limit (253) is not falsely rejected by the format check.
         EXPECTED: 201 Created.
         SEVERITY: Low
         """
-        target = ("a" * 251) + ".com"  # 255 chars total
-        assert len(target) == 255
+        label = "a" * 61
+        target = ".".join([label, label, label]) + ".example.com"  # valid labels, <=253
+        assert len(target) <= 253
         r = await client.post("/scans", headers=client1_headers, json={
             "target": target, "authorization_confirmed": True,
             "authorization_justification": "Valid justification text here.",
@@ -85,14 +88,15 @@ class TestScanTargetValidation:
 
     @pytest.mark.parametrize("target", [
         "example.com", "sub.domain.example.com", "192.168.1.1",
-        "192.168.1.0/24", "localhost", "xn--80akhbyknj4f.com",
+        "192.168.1.0/24", "10.0.0.5", "xn--80akhbyknj4f.com",
     ])
     async def test_target_common_valid_formats_accepted(self, client, client1_headers, target):
         """
         CATEGORY: Input Validation
         TITLE: POST /scans accepts common valid target formats
-        OBJECTIVE: Confirm domains, IPs, and CIDR ranges are not falsely rejected.
-        EXPECTED: 201 Created (no format-level restriction is applied beyond length/blank).
+        OBJECTIVE: Confirm well-formed domains, IPs, and CIDR ranges are not
+                   falsely rejected by the target format validation.
+        EXPECTED: 201 Created.
         SEVERITY: Low
         """
         r = await client.post("/scans", headers=client1_headers, json={
@@ -100,6 +104,25 @@ class TestScanTargetValidation:
             "authorization_justification": "Valid justification text here.",
         })
         assert r.status_code == 201
+
+    @pytest.mark.parametrize("target", [
+        "asdf", "localhost", "example", "hello world", "999.999.999.999", "http://",
+    ])
+    async def test_target_invalid_formats_rejected(self, client, client1_headers, target):
+        """
+        CATEGORY: Input Validation
+        TITLE: POST /scans rejects targets that are not a real host
+        OBJECTIVE: The authorization gate now validates the target format, so
+                   arbitrary text, bare single-label words (incl. 'localhost'),
+                   and malformed addresses are rejected rather than scanned.
+        EXPECTED: 422 Unprocessable Entity.
+        SEVERITY: Medium
+        """
+        r = await client.post("/scans", headers=client1_headers, json={
+            "target": target, "authorization_confirmed": True,
+            "authorization_justification": "Valid justification text here.",
+        })
+        assert r.status_code == 422
 
 
 class TestScanAuthorizationJustificationValidation:
