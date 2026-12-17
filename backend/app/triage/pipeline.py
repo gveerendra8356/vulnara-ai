@@ -46,6 +46,12 @@ from app.websocket.manager import scan_connection_manager
 
 logger = logging.getLogger("vulnara.triage.pipeline")
 
+# Accuracy gate: a finding is only written as a real vulnerability if the AI's
+# confidence is at least this high. Low-confidence guesses (ambiguous banners,
+# unverifiable version matches) are dropped rather than shown as findings.
+# Tunable; 0.5 keeps genuine matches while cutting speculative noise.
+MIN_CONFIDENCE_TO_PERSIST = 0.5
+
 
 async def run_triage(scan_id: uuid.UUID, normalized_payload: dict[str, Any]) -> None:
     scan_id_str = str(scan_id)
@@ -75,9 +81,44 @@ async def run_triage(scan_id: uuid.UUID, normalized_payload: dict[str, Any]) -> 
 
                 findings = await _triage_host(scan_target, host_entry, candidate_cves)
 
+                # The set of CVE IDs NVD actually returned for this host. A
+                # finding is only trustworthy if it maps to one of these.
+                candidate_ids = {
+                    c["cve_id"]
+                    for port_list in candidate_cves.values()
+                    for c in port_list
+                    if c.get("cve_id")
+                }
+
                 for finding in findings:
                     if finding.is_false_positive:
                         continue  # explicitly filtered, per Data Flow 2 spec
+
+                    # --- Accuracy gate (blocks the "random vulnerabilities") ---
+                    # 1. No CVE-less findings: we only report real, CVE-backed risks.
+                    if not finding.cve_id:
+                        logger.info(
+                            "Dropping non-CVE-backed finding on %s:%s — accuracy gate.",
+                            finding.host, finding.port,
+                        )
+                        continue
+                    # 2. Hallucination guard: reject any cve_id the AI produced
+                    #    that NVD never returned as a candidate for this host.
+                    if finding.cve_id not in candidate_ids:
+                        logger.warning(
+                            "Dropping finding with cve_id %s not in NVD candidates "
+                            "for %s — hallucination guard.",
+                            finding.cve_id, finding.host,
+                        )
+                        continue
+                    # 3. Confidence gate: drop low-confidence guesses.
+                    if finding.confidence_score < MIN_CONFIDENCE_TO_PERSIST:
+                        logger.info(
+                            "Dropping low-confidence (%.2f < %.2f) finding %s on %s:%s.",
+                            finding.confidence_score, MIN_CONFIDENCE_TO_PERSIST,
+                            finding.cve_id, finding.host, finding.port,
+                        )
+                        continue
 
                     await _persist_cve_if_new(session, finding, candidate_cves, host_entry)
                     banner = next(
@@ -214,31 +255,28 @@ async def _persist_cve_if_new(
         None,
     )
 
-    if raw is not None:
-        stmt = pg_insert(CVEDefinition).values(
-            cve_id=raw["cve_id"],
-            description=raw["description"],
-            cvss_v3_score=raw["cvss_v3_score"],
-            severity=raw["severity"],
-            published_date=raw["published_date"],
-            last_modified_date=raw["last_modified_date"],
-            source="NVD",
-            raw_data=raw["raw_data"],
-        ).on_conflict_do_nothing(index_elements=["cve_id"])
-    else:
+    if raw is None:
+        # Should be unreachable: the triage loop already rejects any cve_id
+        # that is not in the NVD candidate list (hallucination guard). We no
+        # longer fabricate an "AI-sourced" CVE row — that was a source of the
+        # bogus findings. Skip defensively rather than invent a CVE.
         logger.warning(
-            "Triage returned cve_id %s which isn't in the NVD candidates we "
-            "fetched for this host -- persisting a minimal AI-sourced stub "
-            "so the finding can still be written.",
+            "cve_id %s reached _persist_cve_if_new without an NVD candidate — "
+            "skipping (should have been filtered upstream).",
             finding.cve_id,
         )
-        stmt = pg_insert(CVEDefinition).values(
-            cve_id=finding.cve_id,
-            description=finding.explanation or f"AI-flagged finding referencing {finding.cve_id}.",
-            cvss_v3_score=finding.cvss_score,
-            severity=finding.severity,
-            source="AI",
-        ).on_conflict_do_nothing(index_elements=["cve_id"])
+        return
+
+    stmt = pg_insert(CVEDefinition).values(
+        cve_id=raw["cve_id"],
+        description=raw["description"],
+        cvss_v3_score=raw["cvss_v3_score"],
+        severity=raw["severity"],
+        published_date=raw["published_date"],
+        last_modified_date=raw["last_modified_date"],
+        source="NVD",
+        raw_data=raw["raw_data"],
+    ).on_conflict_do_nothing(index_elements=["cve_id"])
 
     await session.execute(stmt)
 

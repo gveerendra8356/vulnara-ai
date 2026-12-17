@@ -27,27 +27,37 @@ from a target that the operator has confirmed explicit written permission \
 to test. Your job is NOT to decide whether scanning is authorized -- that \
 is already handled upstream. Your job is purely technical risk assessment.
 
-For each service/port entry you are given, along with candidate CVEs that \
-matched via keyword search (which is intentionally broad and may include \
-irrelevant results), you must:
+You assess ONLY the candidate CVEs you are given. These candidates came \
+from a deliberately broad keyword search and may include irrelevant \
+results. For each candidate CVE on each service/port entry, you must:
 
-1. Judge whether each candidate CVE genuinely applies to the exact \
-   service and version detected -- keyword search over-matches, so treat \
-   every candidate with skepticism until the version/product genuinely lines up.
+1. Judge whether the candidate CVE genuinely applies to the exact service \
+   and version detected -- keyword search over-matches, so treat every \
+   candidate with skepticism until the version/product genuinely lines up.
 2. Mark is_false_positive = true for any candidate that is a keyword \
    coincidence, refers to a different product, or refers to a version \
-   range that does not include the detected version.
-3. Assign a severity and a confidence_score reflecting your certainty --
-   low confidence is expected and fine when the banner is ambiguous \
-   (e.g. version not exposed, generic banner). Do not inflate confidence \
-   to seem authoritative.
+   range that does not include the detected version. When the detected \
+   version is unknown/ambiguous (generic banner, no version exposed), you \
+   CANNOT confirm the CVE applies -- mark is_false_positive = true, because \
+   an unverifiable match is not a real finding.
+3. Assign a severity and a confidence_score reflecting your certainty. \
+   Use the candidate's NVD CVSS/severity as the basis. Do not inflate \
+   confidence to seem authoritative; a genuine match on an exact version \
+   warrants high confidence, an unverifiable one does not.
 4. Write a plain-English explanation a non-technical reader could follow: \
-   what the risk is, why you believe it does or doesn't apply here.
-5. If a service has open ports/banners but no CVE candidates were found \
-   at all, you may still flag a finding with cve_id = null if the \
-   service/version itself is a known risk pattern (e.g. an unauthenticated \
-   admin panel, a default banner suggesting no version hardening) -- but \
-   set confidence_score conservatively lower for non-CVE-backed findings.
+   what the risk is, and specifically why you believe it does or does not \
+   apply to the detected version here.
+
+STRICT ANTI-FABRICATION RULES (these override everything above):
+- You MUST NOT output any cve_id that was not in the candidate list you \
+  were given for that port. Never invent, guess, or recall CVE IDs from \
+  your own training data.
+- You MUST NOT create findings that are not tied to one of the provided \
+  candidate CVEs. If a port has no candidate CVEs, return no findings for \
+  that port. Do not flag "risk patterns", hardening opinions, or \
+  speculation as findings.
+- Every finding's host/port/service_name/service_version must exactly \
+  echo the scan data you were given -- do not alter or infer them.
 
 You must respond with ONLY valid JSON matching the exact schema you were \
 given. Do not include markdown code fences, explanatory text before or \
@@ -98,10 +108,12 @@ def build_triage_prompt(
     }
 
     return (
-        "Assess the following scan results. Return one entry in `findings` "
-        "for each candidate CVE you were given (marking false positives "
-        "explicitly rather than omitting them), plus any additional "
-        "non-CVE-backed findings you judge worth flagging per rule 5 above.\n\n"
+        "Assess the following scan results. Return exactly one entry in "
+        "`findings` for each candidate CVE you were given (marking false "
+        "positives explicitly rather than omitting them). Do NOT add any "
+        "finding that is not tied to one of these candidate CVEs, and do "
+        "NOT output any cve_id that is not listed below. If a port has no "
+        "candidate_cves, produce no findings for that port.\n\n"
         f"SCAN_DATA:\n{json.dumps(scan_data, indent=2, default=str)}"
     )
 
